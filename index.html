@@ -7,30 +7,48 @@
 <title>FPV DRONE SIMULATOR</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101820;color:white;font-family:Arial,sans-serif;text-align:center;overflow:hidden;touch-action:none}
-header{padding:10px;background:#172b3a;font-weight:bold;letter-spacing:2px}
-#screen{width:100%;height:43vh;display:block;background:#83b9d4}
-button{background:#1676b8;color:white;border:0;border-radius:8px;padding:10px 16px;margin:6px;font-weight:bold}
-.stats{display:flex;justify-content:space-around;padding:7px;font-size:13px;background:#182633}
+body{margin:0;background:#101820;color:white;font-family:Arial,sans-serif;text-align:center;overflow-x:hidden;touch-action:pan-y}
+header{padding:12px;background:#172b3a;font-weight:bold;letter-spacing:2px}
+#screen{width:100%;height:43vh;display:block;background:#83b9d4;touch-action:none}
+button{background:#1676b8;color:white;border:0;border-radius:8px;padding:10px 15px;margin:5px;font-weight:bold}
+.stats{display:flex;justify-content:space-around;padding:8px;font-size:13px;background:#182633}
 .controls{display:flex;justify-content:space-around;align-items:center;margin-top:12px}
 .pad{width:125px;height:125px;border:2px solid #7c9caf;border-radius:50%;position:relative;background:#263b4b;touch-action:none}
 .stick{width:43px;height:43px;background:#e7a83c;border-radius:50%;position:absolute;left:39px;top:39px;box-shadow:0 0 10px #000}
 .small{font-size:11px;color:#b8d5e6;margin-top:6px}
 #status{padding:8px;color:#7de6a2;font-size:13px}
+#settings{
+ display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);
+ z-index:10;overflow-y:auto;padding:18px 12px;
+}
+.panel{max-width:420px;margin:15px auto;background:#1c3040;border:1px solid #456477;border-radius:14px;padding:18px;text-align:left}
+.panel h2{text-align:center;margin-top:0}
+.setting{margin:19px 0}
+.setting label{display:flex;justify-content:space-between;font-size:14px;margin-bottom:9px}
+input[type=range]{width:100%;accent-color:#e7a83c}
+.toggle{display:flex;justify-content:space-between;align-items:center;margin:18px 0}
+#settings button{width:100%;margin:5px 0}
+.close{background:#555}
 </style>
 </head>
 <body>
+
 <header>FPV DRONE SIMULATOR · FPV TEAM</header>
+
 <canvas id="screen"></canvas>
+
 <div>
 <button id="viewBtn">CHANGE VIEW</button>
 <button id="resetBtn">RESET</button>
+<button id="settingsBtn">⚙ SETTINGS</button>
 </div>
+
 <div class="stats">
 <span>ALT <b id="alt">0</b> m</span>
 <span>SPEED <b id="speed">0</b></span>
 <span>GATES <b id="score">0</b></span>
 </div>
+
 <div class="controls">
 <div>
 <div class="pad" id="left"><div class="stick"></div></div>
@@ -41,8 +59,43 @@ button{background:#1676b8;color:white;border:0;border-radius:8px;padding:10px 16
 <div class="small">PITCH / ROLL</div>
 </div>
 </div>
+
 <div id="status">READY TO FLY</div>
 <div class="small">ဂဲဂဲ RANGER</div>
+
+<div id="settings">
+ <div class="panel">
+  <h2>⚙ FLIGHT SETTINGS</h2>
+
+  <div class="setting">
+   <label>Yaw Sensitivity <b id="yawVal">1.5</b></label>
+   <input id="yawSet" type="range" min="0.2" max="4" step="0.1" value="1.5">
+  </div>
+
+  <div class="setting">
+   <label>Pitch Sensitivity <b id="pitchVal">0.40</b></label>
+   <input id="pitchSet" type="range" min="0.1" max="1.5" step="0.05" value="0.4">
+  </div>
+
+  <div class="setting">
+   <label>Roll Sensitivity <b id="rollVal">0.65</b></label>
+   <input id="rollSet" type="range" min="0.1" max="1.5" step="0.05" value="0.65">
+  </div>
+
+  <div class="setting">
+   <label>Throttle Sensitivity <b id="throttleVal">5.0</b></label>
+   <input id="throttleSet" type="range" min="1" max="10" step="0.5" value="5">
+  </div>
+
+  <div class="toggle">
+   <span>Yaw Reverse</span>
+   <input id="yawReverse" type="checkbox">
+  </div>
+
+  <button id="resetSettings">RESET SETTINGS</button>
+  <button class="close" id="closeSettings">CLOSE</button>
+ </div>
+</div>
 
 <script>
 const canvas=document.getElementById("screen");
@@ -61,11 +114,21 @@ window.addEventListener("resize",resize);
 resize();
 
 let L={x:0,y:0},R={x:0,y:0};
+
 let drone={
  x:0,y:2,z:0,
  vx:0,vy:0,vz:0,
  yaw:0,roll:0,pitch:0
 };
+
+let settings={
+ yaw:1.5,
+ pitch:0.4,
+ roll:0.65,
+ throttle:5,
+ reverse:false
+};
+
 let view=0,score=0,lastGate=-1;
 
 let gates=[
@@ -141,8 +204,6 @@ function drawGroundGrid(){
 }
 
 function drawDrone(){
- let p=project(drone.x,drone.y,drone.z);
- if(!p)return;
  ctx.save();
  ctx.translate(W/2,H*.65);
  ctx.rotate(drone.roll);
@@ -156,9 +217,7 @@ function drawDrone(){
  ctx.lineTo(-35,20);
  ctx.stroke();
 
- for(let [x,y] of [
-  [-35,-20],[35,-20],[-35,20],[35,20]
- ]){
+ for(let [x,y] of [[-35,-20],[35,-20],[-35,20],[35,20]]){
   ctx.fillStyle="#e7a83c";
   ctx.beginPath();
   ctx.arc(x,y,9,0,Math.PI*2);
@@ -224,8 +283,10 @@ function drawExternal(){
 }
 
 function update(dt){
- // YAW DIRECTION FIXED
- drone.yaw-=L.x*1.5*dt;
+
+ // YAW DIRECTION - REVERSE SETTING
+ let yawDirection=settings.reverse?1:-1;
+ drone.yaw+=L.x*settings.yaw*yawDirection*dt;
 
  let forward=-R.y;
  let side=R.x;
@@ -242,7 +303,7 @@ function update(dt){
 
  drone.vx+=ax*dt;
  drone.vz+=az*dt;
- drone.vy+=(-L.y*5)*dt;
+ drone.vy+=(-L.y*settings.throttle)*dt;
 
  drone.vx*=Math.pow(.94,dt*60);
  drone.vz*=Math.pow(.94,dt*60);
@@ -254,8 +315,8 @@ function update(dt){
 
  drone.y=Math.max(0,Math.min(30,drone.y));
 
- drone.roll+=(R.x*.65-drone.roll)*Math.min(1,dt*5);
- drone.pitch+=(-R.y*.4-drone.pitch)*Math.min(1,dt*5);
+ drone.roll+=(R.x*settings.roll-drone.roll)*Math.min(1,dt*5);
+ drone.pitch+=(-R.y*settings.pitch-drone.pitch)*Math.min(1,dt*5);
 
  gates.forEach((g,i)=>{
   if(
@@ -266,16 +327,13 @@ function update(dt){
   ){
    score++;
    lastGate=i;
-   document.getElementById("status").textContent=
-    "GATE "+score+" PASSED!";
+   document.getElementById("status").textContent="GATE "+score+" PASSED!";
   }
  });
 
  document.getElementById("alt").textContent=drone.y.toFixed(1);
  document.getElementById("speed").textContent=
-  Math.sqrt(
-   drone.vx**2+drone.vy**2+drone.vz**2
-  ).toFixed(1);
+ Math.sqrt(drone.vx**2+drone.vy**2+drone.vz**2).toFixed(1);
  document.getElementById("score").textContent=score;
 }
 
@@ -301,10 +359,7 @@ function setupPad(id,obj){
   let x=(e.clientX-r.left-r.width/2)/(r.width/2);
   let y=(e.clientY-r.top-r.height/2)/(r.height/2);
   let len=Math.hypot(x,y);
-  if(len>1){
-   x/=len;
-   y/=len;
-  }
+  if(len>1){x/=len;y/=len;}
   obj.x=x;
   obj.y=y;
   stick.style.left=(39+x*38)+"px";
@@ -328,16 +383,17 @@ function setupPad(id,obj){
  pad.addEventListener("pointerup",release);
  pad.addEventListener("pointercancel",release);
 }
-
 setupPad("left",L);
 setupPad("right",R);
 
+// VIEW
 document.getElementById("viewBtn").onclick=()=>{
  view=1-view;
  document.getElementById("viewBtn").textContent=
-  view===0?"CHANGE VIEW":"DRONE VIEW";
+ view===0?"CHANGE VIEW":"DRONE VIEW";
 };
 
+// RESET DRONE
 document.getElementById("resetBtn").onclick=()=>{
  drone={
   x:0,y:2,z:0,
@@ -348,6 +404,56 @@ document.getElementById("resetBtn").onclick=()=>{
  lastGate=-1;
  document.getElementById("status").textContent="READY TO FLY";
 };
+
+// SETTINGS MENU
+const menu=document.getElementById("settings");
+document.getElementById("settingsBtn").onclick=()=>{
+ menu.style.display="block";
+};
+document.getElementById("closeSettings").onclick=()=>{
+ menu.style.display="none";
+};
+
+function connectSlider(id,key,labelId,decimals){
+ const slider=document.getElementById(id);
+ const label=document.getElementById(labelId);
+ slider.oninput=()=>{
+  settings[key]=Number(slider.value);
+  label.textContent=settings[key].toFixed(decimals);
+ };
+}
+
+connectSlider("yawSet","yaw","yawVal",1);
+connectSlider("pitchSet","pitch","pitchVal",2);
+connectSlider("rollSet","roll","rollVal",2);
+connectSlider("throttleSet","throttle","throttleVal",1);
+
+document.getElementById("yawReverse").onchange=e=>{
+ settings.reverse=e.target.checked;
+};
+
+function resetAllSettings(){
+ settings={
+  yaw:1.5,
+  pitch:0.4,
+  roll:0.65,
+  throttle:5,
+  reverse:false
+ };
+
+ document.getElementById("yawSet").value=1.5;
+ document.getElementById("pitchSet").value=.4;
+ document.getElementById("rollSet").value=.65;
+ document.getElementById("throttleSet").value=5;
+ document.getElementById("yawReverse").checked=false;
+
+ document.getElementById("yawVal").textContent="1.5";
+ document.getElementById("pitchVal").textContent="0.40";
+ document.getElementById("rollVal").textContent="0.65";
+ document.getElementById("throttleVal").textContent="5.0";
+}
+
+document.getElementById("resetSettings").onclick=resetAllSettings;
 </script>
 </body>
 </html>
