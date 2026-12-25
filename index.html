@@ -6,326 +6,226 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>FPV DRONE SIMULATOR</title>
 <style>
-*{box-sizing:border-box;touch-action:none}
-body{margin:0;background:#080d16;color:white;font-family:Arial;text-align:center}
-header{padding:9px;background:#111c2d}
-h2{margin:3px;color:#00e5ff}
-#screen{width:100%;height:40vh;min-height:220px;display:block;background:#83b5d0}
-button{background:#12334b;color:white;border:1px solid #00cfff;border-radius:8px;padding:9px;margin:4px}
-.info{color:#00e5ff;font-size:12px;padding:4px}
-.joysticks{display:flex;justify-content:space-around;padding:8px}
-.pad{width:120px;height:120px;border:2px solid #00cfff;border-radius:50%;background:#142b40;position:relative}
-.knob{width:48px;height:48px;border-radius:50%;background:#00cfff;position:absolute;left:34px;top:34px}
-.caption{font-size:12px;color:#bdefff;margin-top:4px}
+*{box-sizing:border-box}
+body{margin:0;background:#101820;color:white;font-family:Arial,sans-serif;text-align:center;overflow:hidden;touch-action:none}
+header{padding:10px;background:#172b3a;font-weight:bold;letter-spacing:2px}
+#screen{width:100%;height:43vh;display:block;background:#83b9d4}
+button{background:#1676b8;color:white;border:0;border-radius:8px;padding:10px 16px;margin:6px;font-weight:bold}
+.stats{display:flex;justify-content:space-around;padding:7px;font-size:13px;background:#182633}
+.controls{display:flex;justify-content:space-around;align-items:center;margin-top:12px}
+.pad{width:125px;height:125px;border:2px solid #7c9caf;border-radius:50%;position:relative;background:#263b4b;touch-action:none}
+.stick{width:43px;height:43px;background:#e7a83c;border-radius:50%;position:absolute;left:39px;top:39px;box-shadow:0 0 10px #000}
+.small{font-size:11px;color:#b8d5e6;margin-top:6px}
+#status{padding:8px;color:#7de6a2;font-size:13px}
 </style>
 </head>
 <body>
-<header>
-<h2>FPV DRONE SIMULATOR</h2>
-<div>FPV TEAM</div>
-</header>
-
+<header>FPV DRONE SIMULATOR · FPV TEAM</header>
 <canvas id="screen"></canvas>
-
 <div>
-<button onclick="changeView()">CHANGE VIEW</button>
-<button onclick="resetDrone()">RESET</button>
+<button id="viewBtn">CHANGE VIEW</button>
+<button id="resetBtn">RESET</button>
 </div>
-
-<div class="info" id="view">DRONE VIEW</div>
-<div class="info" id="telemetry">ALT: 0 m | SPEED: 0</div>
-
-<div class="joysticks">
+<div class="stats">
+<span>ALT <b id="alt">0</b> m</span>
+<span>SPEED <b id="speed">0</b></span>
+<span>GATES <b id="score">0</b></span>
+</div>
+<div class="controls">
 <div>
-<div class="pad" id="left"><div class="knob"></div></div>
-<div class="caption">THROTTLE / YAW</div>
+<div class="pad" id="left"><div class="stick"></div></div>
+<div class="small">THROTTLE / YAW</div>
 </div>
 <div>
-<div class="pad" id="right"><div class="knob"></div></div>
-<div class="caption">PITCH / ROLL</div>
+<div class="pad" id="right"><div class="stick"></div></div>
+<div class="small">PITCH / ROLL</div>
 </div>
 </div>
-
-<div class="info" id="status">READY TO FLY</div>
-<div class="info">ဂဲဂဲ RANGER</div>
+<div id="status">READY TO FLY</div>
+<div class="small">ဂဲဂဲ RANGER</div>
 
 <script>
 const canvas=document.getElementById("screen");
 const ctx=canvas.getContext("2d");
-
-let view=0;
-let L={x:0,y:0},R={x:0,y:0};
-
-let drone={
-x:0,y:0,z:0,
-vx:0,vy:0,vz:0,
-yaw:0,pitch:0,roll:0
-};
-
-let propAngle=0;
-let lastTime=0;
-
+let W=0,H=0;
 function resize(){
-canvas.width=canvas.clientWidth;
-canvas.height=canvas.clientHeight;
+ const dpr=Math.min(devicePixelRatio||1,2);
+ W=canvas.clientWidth; H=canvas.clientHeight;
+ canvas.width=W*dpr;canvas.height=H*dpr;
+ ctx.setTransform(dpr,0,0,dpr,0,0);
 }
-window.addEventListener("resize",resize);
-resize();
+window.addEventListener("resize",resize);resize();
 
-function clamp(v,min,max){
-return Math.max(min,Math.min(max,v));
-}
-
-function updatePhysics(dt){
-drone.yaw+=-L.x*1.5*dt;
-
-let targetPitch=-R.y*.55;
-let targetRoll=R.x*.65;
-
-drone.pitch+=(targetPitch-drone.pitch)*Math.min(1,dt*5);
-drone.roll+=(targetRoll-drone.roll)*Math.min(1,dt*5);
-
-let forward=-R.y;
-let sideways=R.x;
-
-let acceleration=5;
-let ax=(sideways*Math.cos(drone.yaw)+forward*Math.sin(drone.yaw))*acceleration;
-let az=(-forward*Math.cos(drone.yaw)+sideways*Math.sin(drone.yaw))*acceleration;
-
-drone.vx+=ax*dt;
-drone.vz+=az*dt;
-
-/* THROTTLE FIX:
-   Joystick အပေါ် = L.y အနုတ် = Drone တက်
-   Joystick အောက် = L.y အပေါင်း = Drone ဆင်း
-*/
-let throttle=-L.y;
-drone.vy+=throttle*5*dt;
-
-let drag=Math.pow(.94,dt*60);
-drone.vx*=drag;
-drone.vz*=drag;
-
-/* အမြင့်ကို အလယ်မှာတည်ငြိမ်အောင် ထိန်းခြင်း */
-drone.vy*=Math.pow(.90,dt*60);
-
-drone.x+=drone.vx*dt;
-drone.y+=drone.vy*dt;
-drone.z+=drone.vz*dt;
-
-drone.y=clamp(drone.y,0,100);
-if(drone.y===0&&drone.vy<0)drone.vy=0;
-if(drone.y===100&&drone.vy>0)drone.vy=0;
-
-let speed=Math.hypot(drone.vx,drone.vy,drone.vz);
-document.getElementById("telemetry").textContent=
-"ALT: "+drone.y.toFixed(1)+" m | SPEED: "+speed.toFixed(1);
-}
-
-function project(p){
-let cy=Math.cos(drone.yaw),sy=Math.sin(drone.yaw);
-let x=p[0]*cy-p[2]*sy;
-let z=p[0]*sy+p[2]*cy-drone.z;
-let y=p[1];
-let scale=260/(z+7);
-return [
-canvas.width/2+(x-drone.x)*scale,
-canvas.height*.55-(y-drone.y)*scale,
-scale
+let L={x:0,y:0},R={x:0,y:0};
+let drone={x:0,y:2,z:0,vx:0,vy:0,vz:0,yaw:0,roll:0,pitch:0};
+let view=0,score=0,lastGate=-1;
+let gates=[
+{x:0,y:3,z:-22},{x:5,y:4,z:-42},
+{x:9,y:3,z:-62},{x:4,y:5,z:-82},
+{x:-3,y:4,z:-102},{x:-8,y:3,z:-122},
+{x:-5,y:5,z:-142},{x:0,y:3,z:-162}
 ];
-}
 
-function line3(a,b,color,width=4){
-let p=project(a),q=project(b);
-ctx.strokeStyle=color;
-ctx.lineWidth=width;
-ctx.beginPath();
-ctx.moveTo(p[0],p[1]);
-ctx.lineTo(q[0],q[1]);
-ctx.stroke();
+function project(x,y,z){
+ let dx=x-drone.x,dz=z-drone.z;
+ let c=Math.cos(drone.yaw),s=Math.sin(drone.yaw);
+ let lx=c*dx+s*dz;
+ let lz=-s*dx+c*dz;
+ let depth=-lz;
+ if(depth<1)return null;
+ let scale=H*0.9/depth;
+ return {x:W/2+lx*scale,y:H*.52-(y-drone.y)*scale,scale,depth};
 }
-
-function dot3(p,color,r){
-let q=project(p);
-ctx.fillStyle=color;
-ctx.beginPath();
-ctx.arc(q[0],q[1],Math.max(2,r*q[2]),0,Math.PI*2);
-ctx.fill();
+function line(a,b,color,width=2){
+ if(!a||!b)return;
+ ctx.strokeStyle=color;ctx.lineWidth=width;
+ ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
 }
-
-function drawWorld(){
-let w=canvas.width,h=canvas.height;
-let horizon=h*.43+drone.pitch*35;
-ctx.fillStyle="#83b5d0";
-ctx.fillRect(0,0,w,horizon);
-ctx.fillStyle="#486c40";
-ctx.fillRect(0,horizon,w,h-horizon);
-ctx.strokeStyle="#a7c79b";
-ctx.lineWidth=1;
-for(let i=1;i<10;i++){
-let yy=horizon+(h-horizon)*i/10;
-ctx.beginPath();
-ctx.moveTo(0,yy);
-ctx.lineTo(w,yy);
-ctx.stroke();
+function drawGate(g,i){
+ let p=project(g.x,g.y,g.z);
+ if(!p||p.depth>180)return;
+ let w=p.scale*1.8,h=p.scale*1.35;
+ ctx.strokeStyle=i===lastGate?"#5cff9b":"#ff9d26";
+ ctx.lineWidth=Math.max(2,Math.min(9,p.scale*.045));
+ ctx.strokeRect(p.x-w/2,p.y-h/2,w,h);
+ ctx.fillStyle="white";
+ ctx.font="bold 12px Arial";
+ if(p.depth<60)ctx.fillText("GATE "+(i+1),p.x-24,p.y-h/2-8);
 }
+function drawSky(){
+ let grad=ctx.createLinearGradient(0,0,0,H);
+ grad.addColorStop(0,"#65a9d0");grad.addColorStop(.55,"#b6d5df");
+ grad.addColorStop(.56,"#647d45");grad.addColorStop(1,"#263b2c");
+ ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
 }
-
+function drawGroundGrid(){
+ for(let z=-10;z>=-180;z-=10){
+  line(project(-70,0,z),project(70,0,z),"#a7c28a",1);
+ }
+ for(let x=-70;x<=70;x+=10){
+  line(project(x,0,-5),project(x,0,-180),"#a7c28a",1);
+ }
+}
 function drawDrone(){
-let center=project([0,0,0]);
-ctx.save();
-ctx.translate(center[0],center[1]);
-ctx.rotate(drone.roll);
-ctx.translate(-center[0],-center[1]);
-
-line3([-1.5,0,-1.5],[1.5,0,1.5],"#252a33",9);
-line3([1.5,0,-1.5],[-1.5,0,1.5],"#252a33",9);
-line3([-.65,0,-.55],[.65,0,.55],"#00d9ff",13);
-line3([.65,0,-.55],[-.65,0,.55],"#00d9ff",13);
-
-let motors=[
-[-1.5,0,-1.5],[1.5,0,-1.5],
-[-1.5,0,1.5],[1.5,0,1.5]
-];
-
-motors.forEach((m,i)=>{
-dot3(m,"#ffb900",.14);
-let a=propAngle+(i%2?Math.PI:0);
-let dx=Math.cos(a)*.65;
-let dz=Math.sin(a)*.65;
-line3([m[0]-dx,.08,m[2]-dz],
-[m[0]+dx,.08,m[2]+dz],"#e5f5ff",3);
-});
-
-dot3([0,0,-.8],"#ff2222",.22);
-dot3([0,0,.8],"#168cff",.22);
-ctx.restore();
+ let p=project(drone.x,drone.y,drone.z);
+ if(!p)return;
+ ctx.save();ctx.translate(W/2,H*.65);
+ ctx.rotate(drone.roll);
+ ctx.strokeStyle="#202c35";ctx.lineWidth=8;ctx.lineCap="round";
+ ctx.beginPath();ctx.moveTo(-35,-20);ctx.lineTo(35,20);
+ ctx.moveTo(35,-20);ctx.lineTo(-35,20);ctx.stroke();
+ for(let [x,y] of [[-35,-20],[35,-20],[-35,20],[35,20]]){
+  ctx.fillStyle="#e7a83c";ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.fill();
+ }
+ ctx.fillStyle="#ef4747";ctx.beginPath();ctx.arc(0,-12,5,0,Math.PI*2);ctx.fill();
+ ctx.restore();
 }
-
 function drawFPV(){
-let w=canvas.width,h=canvas.height;
-let horizon=h*.45+drone.pitch*55;
-ctx.save();
-ctx.translate(w/2,h/2);
-ctx.rotate(-drone.roll);
-
-ctx.fillStyle="#83b5d0";
-ctx.fillRect(-w,-h*2,w*2,h*2+horizon);
-ctx.fillStyle="#486c40";
-ctx.fillRect(-w,horizon-h/2,w*2,h*2);
-
-ctx.strokeStyle="#a7c79b";
-ctx.lineWidth=1;
-for(let i=-5;i<=5;i++){
-ctx.beginPath();
-ctx.moveTo(i*45,-h);
-ctx.lineTo(i*45,h);
-ctx.stroke();
+ drawSky();
+ let horizon=H*.52+drone.pitch*H*.3;
+ ctx.fillStyle="#344c35";
+ ctx.fillRect(0,horizon,W,H-horizon);
+ ctx.save();ctx.translate(W/2,horizon);ctx.rotate(-drone.roll);
+ ctx.strokeStyle="rgba(220,255,220,.35)";ctx.lineWidth=1;
+ for(let i=-12;i<=12;i++){
+  ctx.beginPath();ctx.moveTo(i*35,-H);ctx.lineTo(i*35,H);ctx.stroke();
+ }
+ for(let i=1;i<14;i++){
+  let y=i*i*3;
+  ctx.beginPath();ctx.moveTo(-W,y);ctx.lineTo(W,y);ctx.stroke();
+ }
+ ctx.restore();
+ gates.forEach(drawGate);
+ ctx.strokeStyle="white";ctx.lineWidth=2;
+ ctx.beginPath();ctx.moveTo(W/2-18,H/2);ctx.lineTo(W/2+18,H/2);
+ ctx.moveTo(W/2,H/2-18);ctx.lineTo(W/2,H/2+18);ctx.stroke();
+ ctx.fillStyle="white";ctx.font="bold 12px Arial";
+ ctx.fillText("FPV CAMERA",12,22);
 }
-for(let i=1;i<10;i++){
-let y=horizon-h/2+(h*1.5)*i/10;
-ctx.beginPath();
-ctx.moveTo(-w,y);
-ctx.lineTo(w,y);
-ctx.stroke();
+function drawExternal(){
+ drawSky();drawGroundGrid();
+ gates.forEach(drawGate);
+ drawDrone();
+ ctx.fillStyle="white";ctx.font="bold 12px Arial";
+ ctx.fillText("DRONE VIEW",12,22);
 }
-ctx.restore();
+function update(dt){
+ drone.yaw+=-L.x*1.5*dt;
+ let forward=-R.y,side=R.x;
+ let ax=(Math.sin(drone.yaw)*forward+Math.cos(drone.yaw)*side)*5;
+ let az=(-Math.cos(drone.yaw)*forward+Math.sin(drone.yaw)*side)*5;
+ drone.vx+=ax*dt;drone.vz+=az*dt;
+ drone.vy+=(-L.y*5)*dt;
+ drone.vx*=Math.pow(.94,dt*60);
+ drone.vz*=Math.pow(.94,dt*60);
+ drone.vy*=Math.pow(.90,dt*60);
+ drone.x+=drone.vx*dt;
+ drone.y+=drone.vy*dt;
+ drone.z+=drone.vz*dt;
+ drone.y=Math.max(0,Math.min(30,drone.y));
+ drone.roll+=(R.x*.65-drone.roll)*Math.min(1,dt*5);
+ drone.pitch+=(-R.y*.4-drone.pitch)*Math.min(1,dt*5);
 
-ctx.strokeStyle="#00ffff";
-ctx.lineWidth=2;
-ctx.beginPath();
-ctx.moveTo(w/2-28,h/2);
-ctx.lineTo(w/2+28,h/2);
-ctx.moveTo(w/2,h/2-28);
-ctx.lineTo(w/2,h/2+28);
-ctx.stroke();
-
-ctx.fillStyle="white";
-ctx.font="12px Arial";
-ctx.fillText("FPV CAMERA",10,18);
+ gates.forEach((g,i)=>{
+  if(i!==lastGate && Math.abs(drone.z-g.z)<1.5 &&
+     Math.abs(drone.x-g.x)<1.7 &&
+     Math.abs(drone.y-g.y)<1.5){
+    score++;lastGate=i;
+    document.getElementById("status").textContent="GATE "+score+" PASSED!";
+  }
+ });
+ document.getElementById("alt").textContent=drone.y.toFixed(1);
+ document.getElementById("speed").textContent=
+  Math.sqrt(drone.vx**2+drone.vy**2+drone.vz**2).toFixed(1);
+ document.getElementById("score").textContent=score;
 }
-
-function draw(time){
-let dt=lastTime?(time-lastTime)/1000:0;
-lastTime=time;
-dt=clamp(dt,0,.04);
-updatePhysics(dt);
-propAngle+=dt*(12+Math.abs(L.y)*20);
-ctx.clearRect(0,0,canvas.width,canvas.height);
-if(view===0){
-drawWorld();
-drawDrone();
-}else{
-drawFPV();
+let previous=0;
+function loop(t){
+ let dt=Math.min((t-previous)/1000,.04)||0;previous=t;
+ update(dt);
+ if(view===0)drawExternal();else drawFPV();
+ requestAnimationFrame(loop);
 }
-requestAnimationFrame(draw);
-}
-requestAnimationFrame(draw);
-
-function changeView(){
-view=1-view;
-document.getElementById("view").textContent=
-view===0?"DRONE VIEW":"FPV CAMERA VIEW";
-}
-
-function resetDrone(){
-drone={
-x:0,y:0,z:0,
-vx:0,vy:0,vz:0,
-yaw:0,pitch:0,roll:0
-};
-L={x:0,y:0};R={x:0,y:0};
-updateKnobs();
-document.getElementById("status").textContent="READY TO FLY";
-}
-
-function updateKnobs(){
-document.querySelectorAll(".pad").forEach(p=>{
-let o=p.id==="left"?L:R;
-let k=p.querySelector(".knob");
-k.style.left=(34+o.x*35)+"px";
-k.style.top=(34+o.y*35)+"px";
-});
-}
+requestAnimationFrame(loop);
 
 function setupPad(id,obj){
-let pad=document.getElementById(id);
-let knob=pad.querySelector(".knob");
-let active=false;
-
-function move(e){
-if(!active)return;
-let r=pad.getBoundingClientRect();
-let dx=e.clientX-r.left-r.width/2;
-let dy=e.clientY-r.top-r.height/2;
-let max=35,d=Math.hypot(dx,dy);
-if(d>max){dx=dx/d*max;dy=dy/d*max;}
-obj.x=dx/max;
-obj.y=dy/max;
-knob.style.left=(34+dx)+"px";
-knob.style.top=(34+dy)+"px";
-document.getElementById("status").textContent="FLIGHT ACTIVE";
+ const pad=document.getElementById(id);
+ const stick=pad.querySelector(".stick");
+ let active=false;
+ function move(e){
+  if(!active)return;
+  const r=pad.getBoundingClientRect();
+  let x=(e.clientX-r.left-r.width/2)/(r.width/2);
+  let y=(e.clientY-r.top-r.height/2)/(r.height/2);
+  let len=Math.hypot(x,y);
+  if(len>1){x/=len;y/=len;}
+  obj.x=x;obj.y=y;
+  stick.style.left=(39+x*38)+"px";
+  stick.style.top=(39+y*38)+"px";
+ }
+ function release(){
+  active=false;obj.x=0;obj.y=0;
+  stick.style.left="39px";stick.style.top="39px";
+ }
+ pad.addEventListener("pointerdown",e=>{
+  active=true;pad.setPointerCapture(e.pointerId);move(e);
+ });
+ pad.addEventListener("pointermove",move);
+ pad.addEventListener("pointerup",release);
+ pad.addEventListener("pointercancel",release);
 }
+setupPad("left",L);setupPad("right",R);
 
-function end(){
-active=false;
-obj.x=0;obj.y=0;
-knob.style.left="34px";
-knob.style.top="34px";
-}
-
-pad.addEventListener("pointerdown",e=>{
-active=true;
-pad.setPointerCapture(e.pointerId);
-move(e);
-});
-pad.addEventListener("pointermove",move);
-pad.addEventListener("pointerup",end);
-pad.addEventListener("pointercancel",end);
-}
-
-setupPad("left",L);
-setupPad("right",R);
+document.getElementById("viewBtn").onclick=()=>{
+ view=1-view;
+ document.getElementById("viewBtn").textContent=
+ view===0?"CHANGE VIEW":"DRONE VIEW";
+};
+document.getElementById("resetBtn").onclick=()=>{
+ drone={x:0,y:2,z:0,vx:0,vy:0,vz:0,yaw:0,roll:0,pitch:0};
+ score=0;lastGate=-1;
+ document.getElementById("status").textContent="READY TO FLY";
+};
 </script>
 </body>
 </html>
