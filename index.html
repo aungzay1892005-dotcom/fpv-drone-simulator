@@ -457,3 +457,49 @@ document.getElementById("resetSettings").onclick=resetAllSettings;
 </script>
 </body>
 </html>
+none";
+};
+
+function connectSlider(id,key,labelId,decimals){
+ const slider=document.getElementById(id);
+ const label=document.getElementById(labelId);
+ slider.oninput=()=>{
+  settings[key]=Number(slider.value);
+  label.textContent=settings[key].toFixed(decimals);
+ };
+}
+
+connectSlider("yawSet","yaw","yawVal",1);
+connectSlider("pitchSet","pitch","pitchVal",2);
+connectSlider("rollSet","roll","rollVal",2);
+connectSlider("throttleSet","throttle","throttleVal",1);
+
+document.getElementById("yawReverse").onchange=e=>{
+ settings.reverse=e.target.checked;
+};
+
+function resetAllSettings(){
+ settings={
+  yaw:1.5,
+  pitch:0.4,
+  roll:0.65,
+  throttle:5,
+  reverse:false
+ };
+
+ document.getElementById("yawSet").value=1.5;
+ document.getElementById("pitchSet").value=.4;
+ document.getElementById("rollSet").value=.65;
+ document.getElementById("throttleSet").value=5;
+ document.getElementById("yawReverse").checked=false;
+
+ document.getElementById("yawVal").textContent="1.5";
+ document.getElementById("pitchVal").textContent="0.40";
+ document.getElementById("rollVal").textContent="0.65";
+ document.getElementById("throttleVal").textContent="5.0";
+}
+
+document.getElementById("resetSettings").onclick=resetAllSettings;
+</script>
+</body>
+</html>
