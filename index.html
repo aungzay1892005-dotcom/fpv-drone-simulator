@@ -1,420 +1,266 @@
 
- html>
-<html lang="my">
+<!DOCTYPE html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>FPV DRONE SIMULATOR</title>
+<title>FPV DRONE SIMULATOR 3D</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101820;color:white;font-family:Arial,sans-serif;text-align:center;overflow-x:hidden;touch-action:pan-y}
-header{padding:12px;background:#172b3a;font-weight:bold;letter-spacing:2px}
-#screen{width:100%;height:43vh;display:block;background:#83b9d4;touch-action:none}
-button{background:#1676b8;color:white;border:0;border-radius:8px;padding:10px 15px;margin:5px;font-weight:bold}
-.stats{display:flex;justify-content:space-around;padding:8px;font-size:13px;background:#182633}
-.controls{display:flex;justify-content:space-around;align-items:center;margin-top:12px}
-.pad{width:125px;height:125px;border:2px solid #7c9caf;border-radius:50%;position:relative;background:#263b4b;touch-action:none}
-.stick{width:43px;height:43px;background:#e7a83c;border-radius:50%;position:absolute;left:39px;top:39px;box-shadow:0 0 10px #000}
-.small{font-size:11px;color:#b8d5e6;margin-top:6px}
-#status{padding:8px;color:#7de6a2;font-size:13px}
-#settings{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:10;overflow-y:auto;padding:18px 12px}
-.panel{max-width:420px;margin:15px auto;background:#1c3040;border:1px solid #456477;border-radius:14px;padding:18px;text-align:left}
-.panel h2{text-align:center;margin-top:0}
-.setting{margin:19px 0}
-.setting label{display:flex;justify-content:space-between;font-size:14px;margin-bottom:9px}
-input[type=range]{width:100%;accent-color:#e7a83c}
-.toggle{display:flex;justify-content:space-between;align-items:center;margin:18px 0}
-#settings button{width:100%;margin:5px 0}
-.close{background:#555}
+body{margin:0;background:#07111d;color:white;font-family:Arial;overflow:hidden;touch-action:none}
+#view{position:fixed;inset:0}
+#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none;gap:8px}
+.panel{background:#07111dcc;padding:10px 13px;border:1px solid #ffffff44;border-radius:10px;font-size:12px}
+.big{font-size:22px;font-weight:bold;color:#36e6ff}
+#tools{position:fixed;top:82px;right:12px;display:flex;gap:7px;flex-direction:column}
+button,select{background:#122b40;color:white;border:1px solid #42dafa;padding:10px;border-radius:8px;font-weight:bold}
+#controls{position:fixed;bottom:24px;left:0;right:0;display:flex;justify-content:space-between;padding:0 20px;pointer-events:none}
+.stick{width:120px;height:120px;border-radius:50%;border:2px solid #ffffff77;background:#102c4588;position:relative;pointer-events:auto;touch-action:none}
+.knob{position:absolute;width:44px;height:44px;border-radius:50%;background:#39dfff;left:36px;top:36px;box-shadow:0 0 15px #39dfff}
+.stlabel{position:absolute;bottom:-20px;width:100%;text-align:center;font-size:10px;color:#bcefff}
+#msg{position:fixed;bottom:165px;width:100%;text-align:center;color:#b5f4ff;font-size:11px;pointer-events:none}
+#error{position:fixed;inset:0;background:#07111d;color:white;display:none;place-items:center;text-align:center;padding:25px;z-index:20}
 </style>
 </head>
 <body>
-
-<header>FPV DRONE SIMULATOR · FPV TEAM</header>
-<canvas id="screen"></canvas>
-
-<div>
-<button id="viewBtn">CHANGE VIEW</button>
-<button id="resetBtn">RESET</button>
-<button id="settingsBtn">⚙ SETTINGS</button>
+<div id="view"></div>
+<div id="hud">
+ <div class="panel">FPV SIMULATOR 3D<br><span class="big" id="speed">0</span> KM/H</div>
+ <div class="panel">ALT <span id="alt">0</span> m<br>GATES <span id="gates">0</span></div>
 </div>
-
-<div class="stats">
-<span>ALT <b id="alt">0</b> m</span>
-<span>SPEED <b id="speed">0</b></span>
-<span>GATES <b id="score">0</b></span>
+<div id="tools">
+ <select id="drone">
+  <option value="5">5 INCH RACING</option>
+  <option value="7">7 INCH LONG RANGE</option>
+  <option value="10">10 INCH HEAVY</option>
+ </select>
+ <button id="camera">FPV CAMERA</button>
+ <button id="reset">RESET</button>
 </div>
-
-<div class="controls">
-<div>
-<div class="pad" id="left"><div class="stick"></div></div>
-<div class="small">THROTTLE / YAW</div>
+<div id="msg">LEFT: THROTTLE / YAW · RIGHT: PITCH / ROLL</div>
+<div id="controls">
+ <div class="stick" id="left"><div class="knob"></div><div class="stlabel">THROTTLE / YAW</div></div>
+ <div class="stick" id="right"><div class="knob"></div><div class="stlabel">PITCH / ROLL</div></div>
 </div>
-<div>
-<div class="pad" id="right"><div class="stick"></div></div>
-<div class="small">PITCH / ROLL</div>
+<div id="error">
+ <div>
+  <h2>3D Library မတင်နိုင်ပါ</h2>
+  <p>Internet connection စစ်ပြီး Website ကို ပြန်ဖွင့်ပါ။</p>
+  <button onclick="location.reload()">RELOAD</button>
+ </div>
 </div>
-</div>
-
-<div id="status">READY TO FLY</div>
-<div class="small">ဂဲဂဲ RANGER</div>
-
-<div id="settings">
-<div class="panel">
-<h2>⚙ FLIGHT SETTINGS</h2>
-
-<div class="setting">
-<label>Yaw Sensitivity <b id="yawVal">1.5</b></label>
-<input id="yawSet" type="range" min="0.2" max="4" step="0.1" value="1.5">
-</div>
-
-<div class="setting">
-<label>Pitch Sensitivity <b id="pitchVal">0.40</b></label>
-<input id="pitchSet" type="range" min="0.1" max="1.5" step="0.05" value="0.4">
-</div>
-
-<div class="setting">
-<label>Roll Sensitivity <b id="rollVal">0.65</b></label>
-<input id="rollSet" type="range" min="0.1" max="1.5" step="0.05" value="0.65">
-</div>
-
-<div class="setting">
-<label>Throttle Sensitivity <b id="throttleVal">5.0</b></label>
-<input id="throttleSet" type="range" min="1" max="10" step="0.5" value="5">
-</div>
-
-<div class="toggle">
-<span>Yaw Reverse</span>
-<input id="yawReverse" type="checkbox">
-</div>
-
-<button id="resetSettings">RESET SETTINGS</button>
-<button class="close" id="closeSettings">CLOSE</button>
-</div>
-</div>
-
-<script>
-const canvas=document.getElementById("screen");
-const ctx=canvas.getContext("2d");
-let W=0,H=0;
-
-function resize(){
- const dpr=Math.min(devicePixelRatio||1,2);
- W=canvas.clientWidth;
- H=canvas.clientHeight;
- canvas.width=W*dpr;
- canvas.height=H*dpr;
- ctx.setTransform(dpr,0,0,dpr,0,0);
-}
-window.addEventListener("resize",resize);
-resize();
-
-let L={x:0,y:0},R={x:0,y:0};
-
-let drone={
- x:0,y:2,z:0,
- vx:0,vy:0,vz:0,
- yaw:0,roll:0,pitch:0
-};
-
-let settings={
- yaw:1.5,
- pitch:0.4,
- roll:0.65,
- throttle:5,
- reverse:false
-};
-
-let view=0,score=0,lastGate=-1;
-
-let gates=[
-{x:0,y:3,z:-22},{x:5,y:4,z:-42},
-{x:9,y:3,z:-62},{x:4,y:5,z:-82},
-{x:-3,y:4,z:-102},{x:-8,y:3,z:-122},
-{x:-5,y:5,z:-142},{x:0,y:3,z:-162}
-];
-
-function project(x,y,z){
- let dx=x-drone.x;
- let dz=z-drone.z;
- let c=Math.cos(drone.yaw);
- let s=Math.sin(drone.yaw);
- let lx=c*dx+s*dz;
- let lz=-s*dx+c*dz;
- let depth=-lz;
- if(depth<1)return null;
- let scale=H*.9/depth;
- return {
-  x:W/2+lx*scale,
-  y:H*.52-(y-drone.y)*scale,
-  scale,depth
- };
-}
-
-function line(a,b,color,width=2){
- if(!a||!b)return;
- ctx.strokeStyle=color;
- ctx.lineWidth=width;
- ctx.beginPath();
- ctx.moveTo(a.x,a.y);
- ctx.lineTo(b.x,b.y);
- ctx.stroke();
-}
-
-function drawGate(g,i){
- let p=project(g.x,g.y,g.z);
- if(!p||p.depth>180)return;
- let w=p.scale*1.8;
- let h=p.scale*1.35;
- ctx.strokeStyle=i===lastGate?"#5cff9b":"#ff9d26";
- ctx.lineWidth=Math.max(2,Math.min(9,p.scale*.045));
- ctx.strokeRect(p.x-w/2,p.y-h/2,w,h);
- ctx.fillStyle="white";
- ctx.font="bold 12px Arial";
- if(p.depth<60)ctx.fillText("GATE "+(i+1),p.x-24,p.y-h/2-8);
-}
-
-function drawSky(){
- let grad=ctx.createLinearGradient(0,0,0,H);
- grad.addColorStop(0,"#65a9d0");
- grad.addColorStop(.55,"#b6d5df");
- grad.addColorStop(.56,"#647d45");
- grad.addColorStop(1,"#263b2c");
- ctx.fillStyle=grad;
- ctx.fillRect(0,0,W,H);
-}
-
-function drawGroundGrid(){
- for(let z=-10;z>=-180;z-=10)
-  line(project(-70,0,z),project(70,0,z),"#a7c28a",1);
- for(let x=-70;x<=70;x+=10)
-  line(project(x,0,-5),project(x,0,-180),"#a7c28a",1);
-}
-
-function drawDrone(){
- ctx.save();
- ctx.translate(W/2,H*.65);
- ctx.rotate(drone.roll);
- ctx.strokeStyle="#202c35";
- ctx.lineWidth=8;
- ctx.lineCap="round";
- ctx.beginPath();
- ctx.moveTo(-35,-20);
- ctx.lineTo(35,20);
- ctx.moveTo(35,-20);
- ctx.lineTo(-35,20);
- ctx.stroke();
-
- for(let [x,y] of [[-35,-20],[35,-20],[-35,20],[35,20]]){
-  ctx.fillStyle="#e7a83c";
-  ctx.beginPath();
-  ctx.arc(x,y,9,0,Math.PI*2);
-  ctx.fill();
+<script type="module">
+let THREE;
+try {
+ try {
+  THREE=await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
+ } catch(e) {
+  THREE=await import("https://unpkg.com/three@0.160.0/build/three.module.js");
  }
- ctx.fillStyle="#ef4747";
- ctx.beginPath();
- ctx.arc(0,-12,5,0,Math.PI*2);
- ctx.fill();
- ctx.restore();
+} catch(e) {
+ document.getElementById("error").style.display="grid";
+ throw e;
 }
 
-function drawFPV(){
- drawSky();
- let horizon=H*.52+drone.pitch*H*.3;
- ctx.fillStyle="#344c35";
- ctx.fillRect(0,horizon,W,H-horizon);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x87b8d0);
+scene.fog=new THREE.Fog(0x87b8d0,45,180);
+const camera=new THREE.PerspectiveCamera(85,innerWidth/innerHeight,.1,500);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+document.getElementById("view").appendChild(renderer.domElement);
 
- ctx.save();
- ctx.translate(W/2,horizon);
- ctx.rotate(-drone.roll);
- ctx.strokeStyle="rgba(220,255,220,.35)";
- ctx.lineWidth=1;
+scene.add(new THREE.HemisphereLight(0xffffff,0x425566,2));
+const sun=new THREE.DirectionalLight(0xffffff,2);
+sun.position.set(20,40,15);
+scene.add(sun);
 
- for(let i=-12;i<=12;i++){
-  ctx.beginPath();
-  ctx.moveTo(i*35,-H);
-  ctx.lineTo(i*35,H);
-  ctx.stroke();
+const ground=new THREE.Mesh(
+ new THREE.PlaneGeometry(500,500),
+ new THREE.MeshStandardMaterial({color:0x527b54})
+);
+ground.rotation.x=-Math.PI/2;
+ground.position.y=-.15;
+scene.add(ground);
+
+const grid=new THREE.GridHelper(300,100,0x9cbba0,0x76947a);
+grid.position.y=-.12;
+scene.add(grid);
+
+const drone=new THREE.Group();
+scene.add(drone);
+const dark=new THREE.MeshStandardMaterial({color:0x17232d,metalness:.6,roughness:.35});
+const orange=new THREE.MeshStandardMaterial({color:0xff8b22});
+const propMat=new THREE.MeshStandardMaterial({color:0x38eaff,transparent:true,opacity:.8});
+
+function box(parent,x,y,z,sx,sy,sz,mat){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);
+ m.position.set(x,y,z);
+ parent.add(m);
+ return m;
+}
+
+box(drone,0,0,0,.55,.18,.38,dark);
+box(drone,0,.1,-.03,.22,.12,.25,orange);
+
+const props=[];
+for(const x of [-1,1]){
+ for(const z of [-1,1]){
+  const arm=box(drone,x*.5,0,z*.5,.95,.09,.09,dark);
+  arm.rotation.y=x*z*.12;
+  const motor=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.13,16),orange);
+  motor.position.set(x*.95,.06,z*.95);
+  drone.add(motor);
+  const p=new THREE.Group();
+  p.position.set(x*.95,.15,z*.95);
+  drone.add(p);
+  const blade=new THREE.Mesh(new THREE.BoxGeometry(.75,.025,.10),propMat);
+  p.add(blade);
+  const blade2=blade.clone();
+  blade2.rotation.y=Math.PI/2;
+  p.add(blade2);
+  props.push(p);
  }
- for(let i=1;i<14;i++){
-  let y=i*i*3;
-  ctx.beginPath();
-  ctx.moveTo(-W,y);
-  ctx.lineTo(W,y);
-  ctx.stroke();
- }
- ctx.restore();
-
- gates.forEach(drawGate);
- ctx.strokeStyle="white";
- ctx.lineWidth=2;
- ctx.beginPath();
- ctx.moveTo(W/2-18,H/2);
- ctx.lineTo(W/2+18,H/2);
- ctx.moveTo(W/2,H/2-18);
- ctx.lineTo(W/2,H/2+18);
- ctx.stroke();
-
- ctx.fillStyle="white";
- ctx.font="bold 12px Arial";
- ctx.fillText("FPV CAMERA",12,22);
 }
 
-function drawExternal(){
- drawSky();
- drawGroundGrid();
- gates.forEach(drawGate);
- drawDrone();
- ctx.fillStyle="white";
- ctx.font="bold 12px Arial";
- ctx.fillText("DRONE VIEW",12,22);
+const gates=[];
+for(let i=0;i<12;i++){
+ const g=new THREE.Group();
+ const material=new THREE.MeshStandardMaterial({color:i%2?0xffd34e:0xff553d});
+ const postGeo=new THREE.BoxGeometry(.15,2.3,.15);
+ const left=new THREE.Mesh(postGeo,material);
+ left.position.set(-1.3,1.15,0);
+ g.add(left);
+ const right=left.clone();
+ right.position.x=1.3;
+ g.add(right);
+ const top=new THREE.Mesh(new THREE.BoxGeometry(2.75,.15,.15),material);
+ top.position.y=2.3;
+ g.add(top);
+ g.position.set(Math.sin(i*1.5)*5,0,-15-i*17);
+ scene.add(g);
+ gates.push(g);
 }
 
-function update(dt){
- let yawDirection=settings.reverse?1:-1;
- drone.yaw+=L.x*settings.yaw*yawDirection*dt;
+let pos=new THREE.Vector3(0,2,4);
+let velocity=new THREE.Vector3();
+let yaw=0,pitch=0,roll=0;
+let fpv=true,passed=0;
+const input={ly:0,lx:0,ry:0,rx:0};
 
- let forward=-R.y;
- let side=R.x;
-
- let ax=(Math.sin(drone.yaw)*forward+
- Math.cos(drone.yaw)*side)*5;
-
- let az=(-Math.cos(drone.yaw)*forward+
- Math.sin(drone.yaw)*side)*5;
-
- drone.vx+=ax*dt;
- drone.vz+=az*dt;
- drone.vy+=(-L.y*settings.throttle)*dt;
-
- drone.vx*=Math.pow(.94,dt*60);
- drone.vz*=Math.pow(.94,dt*60);
- drone.vy*=Math.pow(.90,dt*60);
-
- drone.x+=drone.vx*dt;
- drone.y+=drone.vy*dt;
- drone.z+=drone.vz*dt;
- drone.y=Math.max(0,Math.min(30,drone.y));
-
- drone.roll+=(R.x*settings.roll-drone.roll)*Math.min(1,dt*5);
- drone.pitch+=(-R.y*settings.pitch-drone.pitch)*Math.min(1,dt*5);
-
- gates.forEach((g,i)=>{
-  if(i!==lastGate&&Math.abs(drone.z-g.z)<1.5&&
-  Math.abs(drone.x-g.x)<1.7&&Math.abs(drone.y-g.y)<1.5){
-   score++;
-   lastGate=i;
-   document.getElementById("status").textContent="GATE "+score+" PASSED!";
-  }
- });
-
- document.getElementById("alt").textContent=drone.y.toFixed(1);
- document.getElementById("speed").textContent=
- Math.sqrt(drone.vx**2+drone.vy**2+drone.vz**2).toFixed(1);
- document.getElementById("score").textContent=score;
-}
-
-let previous=0;
-function loop(t){
- let dt=Math.min((t-previous)/1000,.04)||0;
- previous=t;
- update(dt);
- if(view===0)drawExternal();
- else drawFPV();
- requestAnimationFrame(loop);
-}
-requestAnimationFrame(loop);
-
-function setupPad(id,obj){
- const pad=document.getElementById(id);
- const stick=pad.querySelector(".stick");
+function setupStick(id,side){
+ const el=document.getElementById(id);
+ const k=el.querySelector(".knob");
  let active=false;
-
  function move(e){
-  if(!active)return;
-  const r=pad.getBoundingClientRect();
+  const r=el.getBoundingClientRect();
   let x=(e.clientX-r.left-r.width/2)/(r.width/2);
   let y=(e.clientY-r.top-r.height/2)/(r.height/2);
-  let len=Math.hypot(x,y);
-  if(len>1){x/=len;y/=len;}
-  obj.x=x;
-  obj.y=y;
-  stick.style.left=(39+x*38)+"px";
-  stick.style.top=(39+y*38)+"px";
+  x=Math.max(-1,Math.min(1,x));
+  y=Math.max(-1,Math.min(1,y));
+  k.style.transform=`translate(${x*36}px,${y*36}px)`;
+  if(side==="left"){
+   input.lx=x;
+   input.ly=-y;
+  }else{
+   input.rx=x;
+   input.ry=-y;
+  }
  }
-
- function release(){
-  active=false;
-  obj.x=0;
-  obj.y=0;
-  stick.style.left="39px";
-  stick.style.top="39px";
- }
-
- pad.addEventListener("pointerdown",e=>{
+ el.addEventListener("pointerdown",e=>{
   active=true;
-  pad.setPointerCapture(e.pointerId);
+  el.setPointerCapture(e.pointerId);
   move(e);
  });
- pad.addEventListener("pointermove",move);
- pad.addEventListener("pointerup",release);
- pad.addEventListener("pointercancel",release);
+ el.addEventListener("pointermove",e=>{
+  if(active)move(e);
+ });
+ function end(){
+  active=false;
+  k.style.transform="";
+  if(side==="left"){input.lx=0;input.ly=0}
+  else{input.rx=0;input.ry=0}
+ }
+ el.addEventListener("pointerup",end);
+ el.addEventListener("pointercancel",end);
 }
-setupPad("left",L);
-setupPad("right",R);
+setupStick("left","left");
+setupStick("right","right");
 
-document.getElementById("viewBtn").onclick=()=>{
- view=1-view;
- document.getElementById("viewBtn").textContent=
- view===0?"CHANGE VIEW":"DRONE VIEW";
+document.getElementById("drone").onchange=e=>{
+ const size=Number(e.target.value)/5;
+ drone.scale.setScalar(size);
 };
 
-document.getElementById("resetBtn").onclick=()=>{
- drone={x:0,y:2,z:0,vx:0,vy:0,vz:0,yaw:0,roll:0,pitch:0};
- score=0;
- lastGate=-1;
- document.getElementById("status").textContent="READY TO FLY";
+document.getElementById("camera").onclick=()=>{
+ fpv=!fpv;
+ document.getElementById("camera").textContent=fpv?"FPV CAMERA":"CHASE CAMERA";
 };
 
-const menu=document.getElementById("settings");
-document.getElementById("settingsBtn").onclick=()=>{
- menu.style.display="block";
-};
-document.getElementById("closeSettings").onclick=()=>{
- menu.style.display="none";
-};
-
-function connectSlider(id,key,labelId,decimals){
- const slider=document.getElementById(id);
- const label=document.getElementById(labelId);
- slider.oninput=()=>{
-  settings[key]=Number(slider.value);
-  label.textContent=settings[key].toFixed(decimals);
- };
+function reset(){
+ pos.set(0,2,4);
+ velocity.set(0,0,0);
+ yaw=0;pitch=0;roll=0;passed=0;
+ gates.forEach(g=>g.userData.done=false);
+ document.getElementById("gates").textContent="0";
 }
+document.getElementById("reset").onclick=reset;
 
-connectSlider("yawSet","yaw","yawVal",1);
-connectSlider("pitchSet","pitch","pitchVal",2);
-connectSlider("rollSet","roll","rollVal",2);
-connectSlider("throttleSet","throttle","throttleVal",1);
+let last=performance.now();
+function animate(now){
+ requestAnimationFrame(animate);
+ const dt=Math.min((now-last)/1000,.035);
+ last=now;
 
-document.getElementById("yawReverse").onchange=e=>{
- settings.reverse=e.target.checked;
-};
+ yaw-=input.lx*1.5*dt;
+ pitch=THREE.MathUtils.lerp(pitch,input.ry*.55,.08);
+ roll=THREE.MathUtils.lerp(roll,-input.rx*.7,.08);
 
-function resetAllSettings(){
- settings={yaw:1.5,pitch:0.4,roll:0.65,throttle:5,reverse:false};
- document.getElementById("yawSet").value=1.5;
- document.getElementById("pitchSet").value=.4;
- document.getElementById("rollSet").value=.65;
- document.getElementById("throttleSet").value=5;
- document.getElementById("yawReverse").checked=false;
- document.getElementById("yawVal").textContent="1.5";
- document.getElementById("pitchVal").textContent="0.40";
- document.getElementById("rollVal").textContent="0.65";
- document.getElementById("throttleVal").textContent="5.0";
+ const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+ const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+ velocity.addScaledVector(forward,pitch*13*dt);
+ velocity.addScaledVector(right,roll*9*dt);
+ velocity.y+=(input.ly*10-3.8)*dt;
+ velocity.multiplyScalar(Math.pow(.985,dt*60));
+ pos.addScaledVector(velocity,dt);
+ pos.y=Math.max(.35,pos.y);
+ if(pos.y===.35&&velocity.y<0)velocity.y=0;
+
+ drone.position.copy(pos);
+ drone.rotation.set(pitch,yaw,roll,"YXZ");
+ props.forEach((p,i)=>p.rotation.y+=dt*(i%2?45:-45));
+
+ gates.forEach(g=>{
+  const dz=g.position.z-pos.z;
+  if(dz<0&&dz>-.4&&!g.userData.done){
+   g.userData.done=true;
+   passed++;
+   document.getElementById("gates").textContent=passed;
+  }
+  if(dz>5)g.userData.done=false;
+ });
+
+ const look=pos.clone().add(forward.clone().multiplyScalar(20));
+ if(fpv){
+  camera.position.copy(pos).add(new THREE.Vector3(0,.1,0));
+  camera.lookAt(look);
+ }else{
+  camera.position.copy(pos).add(new THREE.Vector3(0,4,9).applyAxisAngle(new THREE.Vector3(0,1,0),yaw));
+  camera.lookAt(pos.clone().add(forward.clone().multiplyScalar(5)));
+ }
+
+ document.getElementById("speed").textContent=Math.round(velocity.length()*3.6);
+ document.getElementById("alt").textContent=Math.max(0,Math.round(pos.y));
+ renderer.render(scene,camera);
 }
-document.getElementById("resetSettings").onclick=resetAllSettings;
+requestAnimationFrame(animate);
+
+window.addEventListener("resize",()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
 </script>
 </body>
 </html>
