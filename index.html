@@ -225,7 +225,7 @@ function drawExternal(){
 
 function update(dt){
  // YAW DIRECTION FIXED
- drone.yaw+=L.x*1.5*dt;
+ drone.yaw-=L.x*1.5*dt;
 
  let forward=-R.y;
  let side=R.x;
