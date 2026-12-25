@@ -87,19 +87,27 @@ drone.roll+=(targetRoll-drone.roll)*Math.min(1,dt*5);
 
 let forward=-R.y;
 let sideways=R.x;
-let acceleration=5;
 
+let acceleration=5;
 let ax=(sideways*Math.cos(drone.yaw)+forward*Math.sin(drone.yaw))*acceleration;
 let az=(-forward*Math.cos(drone.yaw)+sideways*Math.sin(drone.yaw))*acceleration;
 
 drone.vx+=ax*dt;
 drone.vz+=az*dt;
-drone.vy+=(L.y*5)*dt;
+
+/* THROTTLE FIX:
+   Joystick အပေါ် = L.y အနုတ် = Drone တက်
+   Joystick အောက် = L.y အပေါင်း = Drone ဆင်း
+*/
+let throttle=-L.y;
+drone.vy+=throttle*5*dt;
 
 let drag=Math.pow(.94,dt*60);
 drone.vx*=drag;
-drone.vy*=drag;
 drone.vz*=drag;
+
+/* အမြင့်ကို အလယ်မှာတည်ငြိမ်အောင် ထိန်းခြင်း */
+drone.vy*=Math.pow(.90,dt*60);
 
 drone.x+=drone.vx*dt;
 drone.y+=drone.vy*dt;
@@ -107,6 +115,7 @@ drone.z+=drone.vz*dt;
 
 drone.y=clamp(drone.y,0,100);
 if(drone.y===0&&drone.vy<0)drone.vy=0;
+if(drone.y===100&&drone.vy>0)drone.vy=0;
 
 let speed=Math.hypot(drone.vx,drone.vy,drone.vz);
 document.getElementById("telemetry").textContent=
@@ -118,7 +127,6 @@ let cy=Math.cos(drone.yaw),sy=Math.sin(drone.yaw);
 let x=p[0]*cy-p[2]*sy;
 let z=p[0]*sy+p[2]*cy-drone.z;
 let y=p[1];
-
 let scale=260/(z+7);
 return [
 canvas.width/2+(x-drone.x)*scale,
@@ -148,15 +156,12 @@ ctx.fill();
 function drawWorld(){
 let w=canvas.width,h=canvas.height;
 let horizon=h*.43+drone.pitch*35;
-
 ctx.fillStyle="#83b5d0";
 ctx.fillRect(0,0,w,horizon);
 ctx.fillStyle="#486c40";
 ctx.fillRect(0,horizon,w,h-horizon);
-
 ctx.strokeStyle="#a7c79b";
 ctx.lineWidth=1;
-
 for(let i=1;i<10;i++){
 let yy=horizon+(h-horizon)*i/10;
 ctx.beginPath();
@@ -168,19 +173,13 @@ ctx.stroke();
 
 function drawDrone(){
 let center=project([0,0,0]);
-
 ctx.save();
 ctx.translate(center[0],center[1]);
 ctx.rotate(drone.roll);
 ctx.translate(-center[0],-center[1]);
 
-let arms=[
-[[-1.5,0,-1.5],[1.5,0,1.5]],
-[[1.5,0,-1.5],[-1.5,0,1.5]]
-];
-
-arms.forEach(a=>line3(a[0],a[1],"#252a33",9));
-
+line3([-1.5,0,-1.5],[1.5,0,1.5],"#252a33",9);
+line3([1.5,0,-1.5],[-1.5,0,1.5],"#252a33",9);
 line3([-.65,0,-.55],[.65,0,.55],"#00d9ff",13);
 line3([.65,0,-.55],[-.65,0,.55],"#00d9ff",13);
 
@@ -198,19 +197,14 @@ line3([m[0]-dx,.08,m[2]-dz],
 [m[0]+dx,.08,m[2]+dz],"#e5f5ff",3);
 });
 
-// အရှေ့ဘက် အနီစက်
 dot3([0,0,-.8],"#ff2222",.22);
-
-// အနောက်ဘက် အပြာစက်
 dot3([0,0,.8],"#168cff",.22);
-
 ctx.restore();
 }
 
 function drawFPV(){
 let w=canvas.width,h=canvas.height;
 let horizon=h*.45+drone.pitch*55;
-
 ctx.save();
 ctx.translate(w/2,h/2);
 ctx.rotate(-drone.roll);
@@ -222,7 +216,6 @@ ctx.fillRect(-w,horizon-h/2,w*2,h*2);
 
 ctx.strokeStyle="#a7c79b";
 ctx.lineWidth=1;
-
 for(let i=-5;i<=5;i++){
 ctx.beginPath();
 ctx.moveTo(i*45,-h);
@@ -256,12 +249,9 @@ function draw(time){
 let dt=lastTime?(time-lastTime)/1000:0;
 lastTime=time;
 dt=clamp(dt,0,.04);
-
 updatePhysics(dt);
 propAngle+=dt*(12+Math.abs(L.y)*20);
-
 ctx.clearRect(0,0,canvas.width,canvas.height);
-
 if(view===0){
 drawWorld();
 drawDrone();
@@ -309,12 +299,9 @@ let r=pad.getBoundingClientRect();
 let dx=e.clientX-r.left-r.width/2;
 let dy=e.clientY-r.top-r.height/2;
 let max=35,d=Math.hypot(dx,dy);
-
 if(d>max){dx=dx/d*max;dy=dy/d*max;}
-
 obj.x=dx/max;
 obj.y=dy/max;
-
 knob.style.left=(34+dx)+"px";
 knob.style.top=(34+dy)+"px";
 document.getElementById("status").textContent="FLIGHT ACTIVE";
