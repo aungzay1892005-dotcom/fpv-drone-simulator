@@ -1,24 +1,22 @@
 
-<
 <!DOCTYPE html>
 <html lang="my">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>FPV DRONE SIMULATOR</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#080d16;color:white;font-family:Arial;text-align:center}
-header{padding:14px;background:#111c2d}
-h2{margin:4px;color:#00e5ff}
-#screen{width:100%;height:55vh;min-height:300px;background:#172b3c;display:block}
-button{background:#12334b;color:white;border:1px solid #00cfff;
-border-radius:10px;padding:13px;margin:5px;font-size:15px}
-button:active{background:#007c99}
-.controls{display:grid;grid-template-columns:repeat(3,1fr);
-max-width:340px;margin:10px auto}
-.controls button{height:58px;font-size:20px}
-.info{color:#00e5ff;font-size:13px;padding:8px}
+*{box-sizing:border-box;touch-action:none}
+body{margin:0;background:#080d16;color:white;font-family:Arial;text-align:center;overflow:hidden}
+header{height:65px;padding:9px;background:#111c2d}
+h2{margin:3px;color:#00e5ff;font-size:20px}
+#screen{width:100%;height:calc(100dvh - 245px);min-height:240px;display:block;background:#789bb0}
+.info{color:#00e5ff;font-size:13px;padding:5px}
+.views button{background:#12334b;color:white;border:1px solid #00cfff;border-radius:8px;padding:9px;margin:3px}
+.joysticks{display:flex;justify-content:space-around;align-items:center;padding:8px}
+.pad{width:125px;height:125px;border:2px solid #00cfff;border-radius:50%;background:#142b40;position:relative;touch-action:none}
+.knob{width:48px;height:48px;border-radius:50%;background:#00cfff;position:absolute;left:36px;top:36px;box-shadow:0 0 12px #00cfff}
+.caption{font-size:12px;color:#bdefff;margin-top:4px}
 </style>
 </head>
 <body>
@@ -29,32 +27,32 @@ max-width:340px;margin:10px auto}
 
 <canvas id="screen"></canvas>
 
-<div>
+<div class="views">
 <button onclick="changeView()">CHANGE VIEW</button>
 <button onclick="resetDrone()">RESET</button>
 </div>
-
 <div class="info" id="view">3D DRONE VIEW</div>
-<div class="info" id="status">READY TO FLY</div>
 
-<div class="controls">
-<button onclick="move('left')">◀</button>
-<button onclick="move('up')">▲</button>
-<button onclick="move('right')">▶</button>
-<button onclick="move('yawleft')">↶</button>
-<button onclick="move('down')">▼</button>
-<button onclick="move('yawright')">↷</button>
-<button onclick="move('back')">▼ BACK</button>
-<button onclick="move('forward')">▲ FWD</button>
-<button onclick="move('stop')">STOP</button>
+<div class="joysticks">
+<div>
+<div class="pad" id="left"><div class="knob"></div></div>
+<div class="caption">THROTTLE / YAW</div>
+</div>
+<div>
+<div class="pad" id="right"><div class="knob"></div></div>
+<div class="caption">PITCH / ROLL</div>
+</div>
 </div>
 
+<div class="info" id="status">READY TO FLY</div>
 <div class="info">ဂဲဂဲ RANGER</div>
 
 <script>
 const canvas=document.getElementById("screen");
 const ctx=canvas.getContext("2d");
-let view=0,x=0,y=0,z=0,yaw=0,pitch=0;
+let view=0;
+let L={x:0,y:0},R={x:0,y:0};
+let posX=0,posY=0,yaw=0;
 
 function resize(){
 canvas.width=canvas.clientWidth;
@@ -63,56 +61,52 @@ canvas.height=canvas.clientHeight;
 window.addEventListener("resize",resize);
 resize();
 
-function line(x1,y1,x2,y2,color="#527080"){
-ctx.strokeStyle=color;ctx.lineWidth=1;
-ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
-}
-
 function draw(){
 let w=canvas.width,h=canvas.height;
 ctx.clearRect(0,0,w,h);
 
-let horizon=h*0.43;
-ctx.fillStyle="#79a9c5";
+let horizon=h*.43-R.y*30;
+ctx.fillStyle="#78a9c7";
 ctx.fillRect(0,0,w,horizon);
-ctx.fillStyle="#496e43";
+ctx.fillStyle="#496d42";
 ctx.fillRect(0,horizon,w,h-horizon);
 
-line(0,horizon,w,horizon,"#d9eaff");
+ctx.strokeStyle="#b7d4a6";
+ctx.lineWidth=1;
+for(let i=1;i<10;i++){
+let yy=horizon+(h-horizon)*i/10;
+ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(w,yy);ctx.stroke();
+}
 
 if(view===0){
 ctx.save();
-ctx.translate(w/2+x*3,h*0.57+y*2);
+ctx.translate(w/2+posX,h*.62+posY);
 ctx.rotate(yaw);
 ctx.strokeStyle="#111";
-ctx.lineWidth=5;
+ctx.lineWidth=6;
 ctx.beginPath();
-ctx.moveTo(-65,-35);ctx.lineTo(65,35);
-ctx.moveTo(65,-35);ctx.lineTo(-65,35);
+ctx.moveTo(-55,-30);ctx.lineTo(55,30);
+ctx.moveTo(55,-30);ctx.lineTo(-55,30);
 ctx.stroke();
 ctx.fillStyle="#00e5ff";
 ctx.fillRect(-15,-12,30,24);
 ctx.fillStyle="#ffcc00";
-[[-65,-35],[65,35],[65,-35],[-65,35]].forEach(p=>{
-ctx.beginPath();ctx.arc(p[0],p[1],13,0,Math.PI*2);ctx.fill();
+[[-55,-30],[55,30],[55,-30],[-55,30]].forEach(p=>{
+ctx.beginPath();ctx.arc(p[0],p[1],11,0,Math.PI*2);ctx.fill();
 });
 ctx.restore();
 }else{
-ctx.fillStyle="#344e38";
-ctx.fillRect(0,horizon,w,h-horizon);
-for(let i=1;i<12;i++){
-let yy=horizon+(h-horizon)*i/12;
-line(0,yy,w,yy,"#a4c4a0");
-}
-for(let i=-8;i<=8;i++){
-line(w/2+i*8,horizon,w/2+i*45,h,"#a4c4a0");
-}
 ctx.strokeStyle="#00ffff";
 ctx.lineWidth=2;
 ctx.beginPath();
 ctx.moveTo(w/2-30,h/2);ctx.lineTo(w/2+30,h/2);
 ctx.moveTo(w/2,h/2-30);ctx.lineTo(w/2,h/2+30);
 ctx.stroke();
+ctx.fillStyle="rgba(0,0,0,.5)";
+ctx.fillRect(8,8,125,25);
+ctx.fillStyle="white";
+ctx.font="13px Arial";
+ctx.fillText("FPV CAMERA",15,25);
 }
 requestAnimationFrame(draw);
 }
@@ -124,23 +118,55 @@ document.getElementById("view").textContent=
 view===0?"3D DRONE VIEW":"FPV CAMERA VIEW";
 }
 
-function move(dir){
-if(dir==="left")x-=10;
-if(dir==="right")x+=10;
-if(dir==="up")y-=10;
-if(dir==="down")y+=10;
-if(dir==="forward")z+=10;
-if(dir==="back")z-=10;
-if(dir==="yawleft")yaw-=0.15;
-if(dir==="yawright")yaw+=0.15;
-document.getElementById("status").textContent="FLIGHT CONTROL ACTIVE";
-if(dir==="stop")document.getElementById("status").textContent="STOPPED";
-}
-
 function resetDrone(){
-x=0;y=0;z=0;yaw=0;
+L={x:0,y:0};R={x:0,y:0};
+posX=0;posY=0;yaw=0;
+updateKnobs();
 document.getElementById("status").textContent="READY TO FLY";
 }
+
+function updateKnobs(){
+document.querySelectorAll(".pad").forEach(p=>{
+let k=p.querySelector(".knob");
+k.style.left=(36+(p.id==="left"?L.x:R.x)*36)+"px";
+k.style.top=(36+(p.id==="left"?L.y:R.y)*36)+"px";
+});
+}
+
+function setupPad(id,obj){
+const pad=document.getElementById(id);
+const knob=pad.querySelector(".knob");
+let active=false;
+function move(e){
+if(!active)return;
+let r=pad.getBoundingClientRect();
+let dx=e.clientX-(r.left+r.width/2);
+let dy=e.clientY-(r.top+r.height/2);
+let max=38;
+let d=Math.hypot(dx,dy);
+if(d>max){dx=dx/d*max;dy=dy/d*max}
+obj.x=dx/max;
+obj.y=dy/max;
+knob.style.left=(38+dx-24)+"px";
+knob.style.top=(38+dy-24)+"px";
+posX+=id==="right"?obj.x*.8:0;
+posY+=id==="right"?obj.y*.8:0;
+yaw+=id==="left"?obj.x*.01:0;
+document.getElementById("status").textContent="CONTROLLING DRONE";
+}
+function end(){
+active=false;obj.x=0;obj.y=0;
+knob.style.left="36px";knob.style.top="36px";
+}
+pad.addEventListener("pointerdown",e=>{
+active=true;pad.setPointerCapture(e.pointerId);move(e);
+});
+pad.addEventListener("pointermove",move);
+pad.addEventListener("pointerup",end);
+pad.addEventListener("pointercancel",end);
+}
+setupPad("left",L);
+setupPad("right",R);
 </script>
 </body>
 </html>
