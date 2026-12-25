@@ -94,7 +94,7 @@ let az=(-forward*Math.cos(drone.yaw)+sideways*Math.sin(drone.yaw))*acceleration;
 
 drone.vx+=ax*dt;
 drone.vz+=az*dt;
-drone.vy+=(-L.y*5)*dt;
+drone.vy+=(L.y*5)*dt;
 
 let drag=Math.pow(.94,dt*60);
 drone.vx*=drag;
