@@ -1,30 +1,30 @@
+
 <!DOCTYPE html>
 <html lang="my">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>FPV ACRO SIMULATOR</title>
+<title>FPV DRONE ACRO V2</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#101820;color:white;font-family:Arial,sans-serif;touch-action:none}
+body{margin:0;overflow:hidden;background:#101820;color:white;font-family:Arial;touch-action:none}
 canvas{display:block}
 #top{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;z-index:5;pointer-events:none}
-.panel{background:#101820bb;padding:9px 12px;border:1px solid #ffffff33;border-radius:9px;font-size:12px}
-#buttons{position:fixed;top:58px;right:10px;display:flex;gap:6px;z-index:8}
-button{background:#263746;color:white;border:1px solid #ffffff55;border-radius:7px;padding:9px 12px;font-weight:bold}
-#sticks{position:fixed;bottom:20px;left:0;right:0;display:flex;justify-content:space-between;padding:0 22px;z-index:6;pointer-events:none}
-.stick{width:125px;height:125px;border-radius:50%;border:2px solid #ffffff77;background:#14243388;position:relative;pointer-events:auto;touch-action:none}
-.knob{position:absolute;width:45px;height:45px;border-radius:50%;background:#38bdf8;border:2px solid white;left:38px;top:38px;box-shadow:0 0 12px #38bdf8}
-.hint{position:absolute;bottom:-20px;width:100%;text-align:center;font-size:11px;color:#ddd}
-#status{position:fixed;bottom:165px;left:10px;background:#101820bb;padding:8px;border-radius:7px;font-size:11px;z-index:5}
-@media(max-width:420px){.stick{width:112px;height:112px}.knob{left:32px;top:32px}}
+.panel{background:#101820cc;padding:9px 12px;border:1px solid #ffffff44;border-radius:8px;font-size:12px;line-height:1.6}
+#buttons{position:fixed;top:65px;right:10px;display:flex;gap:6px;z-index:8}
+button{background:#263746;color:white;border:1px solid #ffffff66;border-radius:7px;padding:10px;font-weight:bold}
+#sticks{position:fixed;bottom:25px;left:0;right:0;display:flex;justify-content:space-between;padding:0 22px;z-index:6;pointer-events:none}
+.stick{width:120px;height:120px;border-radius:50%;border:2px solid #ffffff88;background:#14243399;position:relative;pointer-events:auto;touch-action:none}
+.knob{position:absolute;width:44px;height:44px;border-radius:50%;background:#38bdf8;border:2px solid white;left:36px;top:36px}
+.hint{position:absolute;bottom:-21px;width:100%;text-align:center;font-size:11px}
+#status{position:fixed;bottom:175px;left:10px;background:#101820cc;padding:8px;border-radius:7px;font-size:11px;line-height:1.6}
 </style>
 </head>
 <body>
 
 <div id="top">
- <div class="panel">FPV ACRO SIMULATOR</div>
- <div class="panel" id="telemetry">ALT 0m<br>SPEED 0m/s</div>
+ <div class="panel">FPV ACRO V2</div>
+ <div class="panel" id="telemetry">ALT: 0m<br>SPEED: 0m/s</div>
 </div>
 
 <div id="buttons">
@@ -32,7 +32,11 @@ button{background:#263746;color:white;border:1px solid #ffffff55;border-radius:7
  <button id="resetBtn">RESET</button>
 </div>
 
-<div id="status">MODE: ACRO<br>POSITION HOLD: OFF<br>AUTO LEVEL: OFF</div>
+<div id="status">
+ MODE: ACRO<br>
+ AUTO LEVEL: OFF<br>
+ POSITION HOLD: OFF
+</div>
 
 <div id="sticks">
  <div class="stick" id="leftStick">
@@ -49,9 +53,10 @@ button{background:#263746;color:white;border:1px solid #ffffff55;border-radius:7
 import * as THREE from
 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
+// SCENE
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x87b8d8);
-scene.fog=new THREE.Fog(0x87b8d8,80,250);
+scene.background=new THREE.Color(0x87b9d8);
+scene.fog=new THREE.Fog(0x87b9d8,100,300);
 
 const camera=new THREE.PerspectiveCamera(85,innerWidth/innerHeight,.1,500);
 const renderer=new THREE.WebGLRenderer({antialias:true});
@@ -59,12 +64,12 @@ renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xffffff,0x52616b,2));
+scene.add(new THREE.HemisphereLight(0xffffff,0x53634c,2));
 const sun=new THREE.DirectionalLight(0xffffff,2);
-sun.position.set(30,60,20);
+sun.position.set(40,80,30);
 scene.add(sun);
 
-// Ground
+// ENVIRONMENT
 const ground=new THREE.Mesh(
  new THREE.PlaneGeometry(500,500),
  new THREE.MeshStandardMaterial({color:0x477b45})
@@ -73,11 +78,11 @@ ground.rotation.x=-Math.PI/2;
 ground.position.y=-.1;
 scene.add(ground);
 
-const grid=new THREE.GridHelper(500,100,0xffffff,0x6c946c);
-grid.position.y=.02;
+const grid=new THREE.GridHelper(500,100,0xffffff,0x72956c);
+grid.position.y=.01;
 scene.add(grid);
 
-// Drone
+// DRONE MODEL
 const drone=new THREE.Group();
 scene.add(drone);
 
@@ -87,238 +92,306 @@ const body=new THREE.Mesh(
 );
 drone.add(body);
 
-const armMat=new THREE.MeshStandardMaterial({color:0x252525});
-function beam(x,z,angle){
- const arm=new THREE.Mesh(new THREE.BoxGeometry(1.15,.09,.09),armMat);
- arm.position.set(x,0,z);
- arm.rotation.y=angle;
- drone.add(arm);
-}
-beam(0,0,Math.PI/4);
-beam(0,0,-Math.PI/4);
+const armMaterial=new THREE.MeshStandardMaterial({color:0x222831});
 
-const motorPositions=[
- [-.48,0,-.48],[.48,0,-.48],
- [-.48,0,.48],[.48,0,.48]
-];
+const arm1=new THREE.Mesh(new THREE.BoxGeometry(1.35,.09,.09),armMaterial);
+arm1.rotation.y=Math.PI/4;
+drone.add(arm1);
 
-motorPositions.forEach((p,i)=>{
+const arm2=new THREE.Mesh(new THREE.BoxGeometry(1.35,.09,.09),armMaterial);
+arm2.rotation.y=-Math.PI/4;
+drone.add(arm2);
+
+const motors=[];
+const propellers=[];
+
+for(const [x,z] of [[-.48,-.48],[.48,-.48],[-.48,.48],[.48,.48]]){
  const motor=new THREE.Mesh(
   new THREE.CylinderGeometry(.12,.12,.12,16),
   new THREE.MeshStandardMaterial({color:0x111111})
  );
- motor.position.set(p[0],.08,p[2]);
+ motor.position.set(x,.1,z);
  drone.add(motor);
+ motors.push(motor);
 
  const prop=new THREE.Mesh(
-  new THREE.BoxGeometry(.55,.025,.07),
-  new THREE.MeshStandardMaterial({color:i%2?0x22aaff:0xffaa22})
+  new THREE.BoxGeometry(.58,.025,.075),
+  new THREE.MeshStandardMaterial({color:0x28aaff})
  );
- prop.position.set(p[0],.16,p[2]);
+ prop.position.set(x,.18,z);
  drone.add(prop);
-});
-
-// Gates
-const gates=[];
-for(let i=0;i<12;i++){
- const gate=new THREE.Group();
- const material=new THREE.MeshStandardMaterial({color:0xff9d22});
- const postGeo=new THREE.BoxGeometry(.16,3,.16);
- const left=new THREE.Mesh(postGeo,material);
- const right=new THREE.Mesh(postGeo,material);
- left.position.set(-2,1.5,0);
- right.position.set(2,1.5,0);
- const top=new THREE.Mesh(new THREE.BoxGeometry(4.15,.16,.16),material);
- top.position.y=3;
- gate.add(left,right,top);
- gate.position.set(Math.sin(i*.8)*8,0,-20-i*18);
- scene.add(gate);
- gates.push(gate);
+ propellers.push(prop);
 }
 
-// Physics state
+// GATES
+const gates=[];
+for(let i=0;i<12;i++){
+ const g=new THREE.Group();
+ const mat=new THREE.MeshStandardMaterial({color:0xffa126});
+ const post=new THREE.BoxGeometry(.15,3,.15);
+
+ const l=new THREE.Mesh(post,mat);
+ const r=new THREE.Mesh(post,mat);
+ l.position.set(-2,1.5,0);
+ r.position.set(2,1.5,0);
+
+ const top=new THREE.Mesh(new THREE.BoxGeometry(4.15,.15,.15),mat);
+ top.position.y=3;
+
+ g.add(l,r,top);
+ g.position.set(Math.sin(i*.8)*8,0,-20-i*18);
+ scene.add(g);
+ gates.push(g);
+}
+
+// FLIGHT PHYSICS
 const velocity=new THREE.Vector3();
-const angularVelocity=new THREE.Vector3();
+const bodyRates=new THREE.Vector3();
+
 const gravity=9.81;
+const mass=0.65;
+const maxThrust=mass*gravity*2.15;
 
-let throttle=0;
-let yaw=0,pitch=0,roll=0;
+const maxRate={
+ roll:4.5,
+ pitch:4.5,
+ yaw:3.2
+};
+
+const rateResponse={
+ roll:12,
+ pitch:12,
+ yaw:8
+};
+
+const angularDamping={
+ roll:1.8,
+ pitch:1.8,
+ yaw:1.4
+};
+
+const input={
+ throttle:0,
+ yaw:0,
+ pitch:0,
+ roll:0
+};
+
 let cameraMode=0;
-let passed=0;
-let nextGate=0;
+let gateCount=0;
+let lastGate=0;
 
-const MAX_RATE=3.8;
-const ANGULAR_ACCEL=9;
-const DRAG=.18;
-const AIR_RESISTANCE=.012;
-const MAX_THRUST=22;
+function reset(){
+ drone.position.set(0,2,0);
+ drone.quaternion.identity();
+ velocity.set(0,0,0);
+ bodyRates.set(0,0,0);
+ input.throttle=0;
+ input.yaw=0;
+ input.pitch=0;
+ input.roll=0;
+ gateCount=0;
+ lastGate=0;
+ updateKnobs();
+}
 
-const input={yaw:0,throttle:0,pitch:0,roll:0};
+function updateKnobs(){
+ const l=document.getElementById('leftKnob');
+ const r=document.getElementById('rightKnob');
+ l.style.left='36px';
+ l.style.top='36px';
+ r.style.left='36px';
+ r.style.top='36px';
+}
 
-// Stick controls
-function setupStick(stickId,knobId,type){
- const stick=document.getElementById(stickId);
+function setupStick(id,knobId,type){
+ const stick=document.getElementById(id);
  const knob=document.getElementById(knobId);
  let active=false;
- let centerX=0,centerY=0;
- let savedX=0,savedY=0;
+ let sx=0,sy=0;
 
- function update(e){
+ function move(e){
   const rect=stick.getBoundingClientRect();
-  centerX=rect.left+rect.width/2;
-  centerY=rect.top+rect.height/2;
-  let dx=(e.clientX-centerX)/(rect.width/2);
-  let dy=(e.clientY-centerY)/(rect.height/2);
-  const len=Math.hypot(dx,dy);
-  if(len>1){dx/=len;dy/=len}
-  savedX=dx;savedY=dy;
+  let x=(e.clientX-(rect.left+rect.width/2))/(rect.width/2);
+  let y=(e.clientY-(rect.top+rect.height/2))/(rect.height/2);
 
-  knob.style.left=(rect.width/2-22+dx*(rect.width/2-25))+'px';
-  knob.style.top=(rect.height/2-22+dy*(rect.height/2-25))+'px';
+  const len=Math.hypot(x,y);
+  if(len>1){x/=len;y/=len}
+
+  sx=x;sy=y;
+
+  knob.style.left=(rect.width/2-22+x*(rect.width/2-24))+'px';
+  knob.style.top=(rect.height/2-22+y*(rect.height/2-24))+'px';
 
   if(type==='left'){
-   input.yaw=dx;
-   input.throttle=(1-dy)/2;
+   input.yaw=x;
+   input.throttle=(1-y)/2;
   }else{
-   input.roll=dx;
-   input.pitch=-dy;
+   input.roll=x;
+   input.pitch=-y;
   }
+ }
+
+ function release(){
+  active=false;
+  if(type==='left'){
+   input.yaw=0;
+   sx=0;
+  }else{
+   input.roll=0;
+   input.pitch=0;
+   sx=0;sy=0;
+  }
+  const rect=stick.getBoundingClientRect();
+  knob.style.left=(rect.width/2-22+sx*(rect.width/2-24))+'px';
+  knob.style.top=(rect.height/2-22+sy*(rect.height/2-24))+'px';
  }
 
  stick.addEventListener('pointerdown',e=>{
   active=true;
   stick.setPointerCapture(e.pointerId);
-  update(e);
+  move(e);
  });
  stick.addEventListener('pointermove',e=>{
-  if(active)update(e);
+  if(active)move(e);
  });
- function release(){
-  active=false;
-  if(type==='left'){
-   input.yaw=0;
-   savedX=0;
-  }else{
-   input.roll=0;
-   input.pitch=0;
-   savedX=0;savedY=0;
-  }
-  knob.style.left=(stick.clientWidth/2-22+savedX*(stick.clientWidth/2-25))+'px';
-  knob.style.top=(stick.clientHeight/2-22+savedY*(stick.clientHeight/2-25))+'px';
- }
  stick.addEventListener('pointerup',release);
  stick.addEventListener('pointercancel',release);
 }
+
 setupStick('leftStick','leftKnob','left');
 setupStick('rightStick','rightKnob','right');
 
-// Reset
-function reset(){
- drone.position.set(0,2,0);
- drone.quaternion.identity();
- velocity.set(0,0,0);
- angularVelocity.set(0,0,0);
- throttle=0;
- passed=0;
- nextGate=0;
-}
-reset();
-
 document.getElementById('resetBtn').onclick=reset;
-
 document.getElementById('cameraBtn').onclick=()=>{
  cameraMode=1-cameraMode;
  document.getElementById('cameraBtn').textContent=
  cameraMode?'CHASE':'FPV';
 };
 
-// Main simulation
-const clock=new THREE.Clock();
+// PHYSICS UPDATE
+function updatePhysics(dt){
 
-function animate(){
- requestAnimationFrame(animate);
- const dt=Math.min(clock.getDelta(),.03);
-
- // ACRO angular-rate control
- const targetRates=new THREE.Vector3(
-  input.pitch*MAX_RATE,
-  -input.yaw*MAX_RATE,
-  -input.roll*MAX_RATE
+ // 1. Pilot requested body angular rates
+ const target=new THREE.Vector3(
+  input.pitch*maxRate.pitch,
+  -input.yaw*maxRate.yaw,
+  -input.roll*maxRate.roll
  );
 
- angularVelocity.x+=(targetRates.x-angularVelocity.x)*ANGULAR_ACCEL*dt;
- angularVelocity.y+=(targetRates.y-angularVelocity.y)*ANGULAR_ACCEL*dt;
- angularVelocity.z+=(targetRates.z-angularVelocity.z)*ANGULAR_ACCEL*dt;
+ // 2. Angular acceleration and damping
+ bodyRates.x+=(target.x-bodyRates.x)*rateResponse.roll*dt;
+ bodyRates.y+=(target.y-bodyRates.y)*rateResponse.yaw*dt;
+ bodyRates.z+=(target.z-bodyRates.z)*rateResponse.pitch*dt;
 
- // Rotate around drone's own axes
- const dq=new THREE.Quaternion();
- const axis=new THREE.Vector3();
+ bodyRates.x*=Math.max(0,1-angularDamping.roll*dt);
+ bodyRates.y*=Math.max(0,1-angularDamping.yaw*dt);
+ bodyRates.z*=Math.max(0,1-angularDamping.pitch*dt);
 
- axis.set(1,0,0);
- dq.setFromAxisAngle(axis,angularVelocity.x*dt);
- drone.quaternion.multiply(dq);
+ // 3. Integrate body rotation
+ const rotation=new THREE.Quaternion();
+ const omega=new THREE.Vector3(
+  bodyRates.x,bodyRates.y,bodyRates.z
+ );
 
- axis.set(0,1,0);
- dq.setFromAxisAngle(axis,angularVelocity.y*dt);
- drone.quaternion.multiply(dq);
+ const angle=omega.length()*dt;
+ if(angle>0.000001){
+  rotation.setFromAxisAngle(omega.normalize(),angle);
+  drone.quaternion.multiply(rotation).normalize();
+ }
 
- axis.set(0,0,1);
- dq.setFromAxisAngle(axis,angularVelocity.z*dt);
- drone.quaternion.multiply(dq);
- drone.quaternion.normalize();
+ // 4. Thrust follows drone body orientation
+ const up=new THREE.Vector3(0,1,0);
+ up.applyQuaternion(drone.quaternion);
 
- // Thrust in drone's local up direction
- const thrustDirection=new THREE.Vector3(0,1,0);
- thrustDirection.applyQuaternion(drone.quaternion);
+ const thrust=input.throttle*maxThrust;
+ velocity.addScaledVector(up,(thrust/mass)*dt);
 
- throttle=input.throttle;
- const thrust=throttle*MAX_THRUST;
-
- velocity.addScaledVector(thrustDirection,thrust*dt);
+ // 5. Gravity
  velocity.y-=gravity*dt;
 
- // Air resistance
- velocity.multiplyScalar(Math.max(0,1-DRAG*dt));
- velocity.addScaledVector(velocity,-AIR_RESISTANCE*velocity.length()*dt);
+ // 6. Air resistance
+ const drag=0.12;
+ velocity.multiplyScalar(Math.max(0,1-drag*dt));
 
+ // 7. Air drag increases with speed
+ const speed=velocity.length();
+ if(speed>0.001){
+  velocity.addScaledVector(
+   velocity,
+   -0.018*speed*dt
+  );
+ }
+
+ // 8. Position integration
  drone.position.addScaledVector(velocity,dt);
 
- // Simple ground boundary
+ // Ground boundary
  if(drone.position.y<.25){
   drone.position.y=.25;
   if(velocity.y<0)velocity.y=0;
  }
+}
 
- // Gate scoring
- if(nextGate<gates.length){
-  const gate=gates[nextGate];
-  const local=gate.worldToLocal(drone.position.clone());
-  if(Math.abs(local.z)<.8 && Math.abs(local.x)<1.8 && local.y>0 && local.y<3){
-   passed++;
-   nextGate++;
-  }
+// GATE CHECK
+function checkGates(){
+ if(lastGate>=gates.length)return;
+
+ const gate=gates[lastGate];
+ const relative=drone.position.clone().sub(gate.position);
+
+ if(Math.abs(relative.z)<.6 &&
+    Math.abs(relative.x)<1.7 &&
+    relative.y>.1 &&
+    relative.y<2.8){
+  gateCount++;
+  lastGate++;
  }
+}
 
- // Camera
+// CAMERA
+function updateCamera(){
  if(cameraMode===0){
   camera.position.copy(drone.position);
-  const forward=new THREE.Vector3(0,0,-1).applyQuaternion(drone.quaternion);
+  const offset=new THREE.Vector3(0,.08,0);
+  offset.applyQuaternion(drone.quaternion);
+  camera.position.add(offset);
   camera.quaternion.copy(drone.quaternion);
-  camera.position.add(new THREE.Vector3(0,.08,0).applyQuaternion(drone.quaternion));
  }else{
-  const offset=new THREE.Vector3(0,3,8).applyQuaternion(drone.quaternion);
+  const offset=new THREE.Vector3(0,3,8);
+  offset.applyQuaternion(drone.quaternion);
   camera.position.copy(drone.position).add(offset);
   camera.lookAt(drone.position);
  }
+}
+
+// ANIMATION
+const clock=new THREE.Clock();
+
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.02);
+
+ updatePhysics(dt);
+ checkGates();
+
+ propellers.forEach((p,i)=>{
+  p.rotation.y+=dt*(input.throttle*80+15)*(i%2?1:-1);
+ });
+
+ updateCamera();
 
  const speed=velocity.length();
+
  document.getElementById('telemetry').innerHTML=
- 'ALT '+Math.max(0,drone.position.y).toFixed(1)+'m<br>'+
- 'SPEED '+speed.toFixed(1)+'m/s<br>'+
- 'GATES '+passed+'/'+gates.length;
+ 'ALT: '+Math.max(0,drone.position.y).toFixed(1)+'m<br>'+
+ 'SPEED: '+speed.toFixed(1)+'m/s<br>'+
+ 'GATES: '+gateCount+'/12';
 
  renderer.render(scene,camera);
 }
+
+reset();
 animate();
 
 addEventListener('resize',()=>{
