@@ -376,8 +376,10 @@ function animate(){
  checkGates();
 
  propellers.forEach((p,i)=>{
-  p.rotation.y+=dt*(input.throttle*80+15)*(i%2?1:-1);
- });
+  const direction = (i===0 || i===3) ? 1 : -1;
+  const rpm = 15 + input.throttle * 120;
+  p.rotation.y += dt * rpm * direction;
+});
 
  updateCamera();
 
