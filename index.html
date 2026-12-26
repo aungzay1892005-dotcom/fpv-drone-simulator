@@ -569,9 +569,29 @@ function updatePhysics(dt){
  const up=new THREE.Vector3(0,1,0);
  up.applyQuaternion(drone.quaternion);
 
- const thrust=input.throttle*maxThrust;
- velocity.addScaledVector(up,(thrust/mass)*dt);
+ const t=input.throttle;
+const p=input.pitch;
+const r=input.roll;
+const y=input.yaw;
 
+const mix=[
+ t+p-r-y,
+ t+p+r+y,
+ t-p-r+y,
+ t-p+r-y
+];
+
+for(let i=0;i<4;i++){
+ const target=THREE.MathUtils.clamp(mix[i],0,1);
+ motorPower[i]+=(target-motorPower[i])*
+ (1-Math.exp(-8*dt));
+}
+
+const averagePower=
+ motorPower.reduce((a,b)=>a+b,0)/4;
+
+const thrust=averagePower*maxThrust;
+velocity.addScaledVector(up,(thrust/mass)*dt);
  velocity.y-=gravity*dt;
 
  const drag=.12;
