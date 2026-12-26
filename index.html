@@ -210,28 +210,44 @@ const arm2=new THREE.Mesh(
 );
 arm2.rotation.y=-Math.PI/4;
 drone.add(arm2);
-
 const motors=[];
 const propellers=[];
+const motorPower=[0,0,0,0];
+const motorRPM=[0,0,0,0];
 
-for(const [x,z] of [
- [-.48,-.48],[.48,-.48],[-.48,.48],[.48,.48]
-]){
+const motorPositions=[
+ [-.48,-.48],[.48,-.48],
+ [-.48,.48],[.48,.48]
+];
+
+motorPositions.forEach(([x,z])=>{
  const motor=new THREE.Mesh(
-  new THREE.CylinderGeometry(.12,.12,.12,16),
+  new THREE.CylinderGeometry(.12,.12,.12,24),
   new THREE.MeshStandardMaterial({color:0x111111})
  );
  motor.position.set(x,.1,z);
  drone.add(motor);
  motors.push(motor);
 
- const prop=new THREE.Mesh(
-  new THREE.BoxGeometry(.58,.025,.075),
-  new THREE.MeshStandardMaterial({color:0x28aaff})
- );
- prop.position.set(x,.18,z);
- drone.add(prop);
- propellers.push(prop);
+ const propGroup=new THREE.Group();
+ propGroup.position.set(x,.18,z);
+
+ for(let b=0;b<3;b++){
+  const blade=new THREE.Mesh(
+   new THREE.BoxGeometry(.62,.025,.105),
+   new THREE.MeshStandardMaterial({
+    color:0x28aaff,
+    metalness:.25,
+    roughness:.4
+   })
+  );
+  blade.rotation.y=b*Math.PI*2/3;
+  propGroup.add(blade);
+ }
+
+ drone.add(propGroup);
+ propellers.push(propGroup);
+});
 }
 
 // RACING GATES
