@@ -5,37 +5,53 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>FPV DRONE ACRO V4</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#101820;color:white;font-family:Arial;touch-action:none}
-canvas{display:block}
-#top{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;z-index:5;pointer-events:none}
-.panel{background:#101820cc;padding:9px 12px;border:1px solid #ffffff44;border-radius:8px;font-size:12px;line-height:1.6}
-#buttons{position:fixed;top:65px;right:10px;display:flex;gap:6px;z-index:8}
-button{background:#263746;color:white;border:1px solid #ffffff66;border-radius:7px;padding:10px;font-weight:bold}
-#sticks{position:fixed;bottom:25px;left:0;right:0;display:flex;justify-content:space-between;padding:0 22px;z-index:6;pointer-events:none}
-.stick{width:120px;height:120px;border-radius:50%;border:2px solid #ffffff88;background:#14243399;position:relative;pointer-events:auto;touch-action:none}
-.knob{position:absolute;width:44px;height:44px;border-radius:50%;background:#38bdf8;border:2px solid white;left:36px;top:36px}
-.hint{position:absolute;bottom:-21px;width:100%;text-align:center;font-size:11px}
-#status{position:fixed;bottom:175px;left:10px;background:#101820cc;padding:8px;border-radius:7px;font-size:11px;line-height:1.6}
-#settings{
- display:none;position:fixed;z-index:20;inset:0;
- background:#000b;align-items:center;justify-content:center;padding:15px;
+/* FORCE SHOW MOBILE JOYSTICKS */
+canvas{
+ position:fixed !important;
+ top:0 !important;
+ left:0 !important;
+ width:100% !important;
+ height:100% !important;
+ z-index:0 !important;
 }
-#settingsBox{
- width:100%;max-width:420px;max-height:85vh;overflow-y:auto;
- background:#172535;border:1px solid #38bdf8;
- border-radius:14px;padding:18px;
+
+#sticks{
+ display:flex !important;
+ visibility:visible !important;
+ opacity:1 !important;
+ position:fixed !important;
+ left:0 !important;
+ right:0 !important;
+ bottom:calc(env(safe-area-inset-bottom, 0px) + 25px) !important;
+ width:100% !important;
+ justify-content:space-between !important;
+ align-items:center !important;
+ padding:0 22px !important;
+ z-index:9999 !important;
+ pointer-events:none !important;
 }
-#settingsBox h2{text-align:center;margin:0 0 15px;color:#38bdf8}
-.setting{margin:14px 0;padding-bottom:10px;border-bottom:1px solid #ffffff22}
-.setting label{display:flex;justify-content:space-between;font-size:13px;margin-bottom:9px}
-.setting input[type=range]{width:100%;accent-color:#38bdf8}
-.setting select{width:100%;padding:9px;background:#263746;color:white;border:1px solid #ffffff55;border-radius:7px}
-.check{display:flex;justify-content:space-between;align-items:center;margin:13px 0;font-size:13px}
-.check input{width:20px;height:20px;accent-color:#38bdf8}
-#settingsBox .actions{display:flex;gap:8px;margin-top:15px}
-#settingsBox button{flex:1;padding:12px}
-</style>
+
+.stick{
+ display:block !important;
+ visibility:visible !important;
+ opacity:1 !important;
+ position:relative !important;
+ flex:0 0 120px !important;
+ width:120px !important;
+ height:120px !important;
+ pointer-events:auto !important;
+ touch-action:none !important;
+}
+
+.knob{
+ display:block !important;
+ visibility:visible !important;
+}
+
+.hint{
+ display:block !important;
+ visibility:visible !important;
+}
 </head>
 <body>
 
