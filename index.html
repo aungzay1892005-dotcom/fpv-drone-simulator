@@ -663,11 +663,17 @@ function animate(){
  updatePhysics(dt);
  checkGates();
 
- propellers.forEach((p,i)=>{
-  const direction=(i===0||i===3)?1:-1;
-  const rpm=15+input.throttle*120;
-  p.rotation.y+=dt*rpm*direction;
- });
+ propellers.forEach((prop,i)=>{
+ const direction=(i===0||i===3)?1:-1;
+
+ const targetRPM=motorPower[i]*18000;
+
+ motorRPM[i]+=(targetRPM-motorRPM[i])*
+ (1-Math.exp(-8*dt));
+
+ prop.rotation.y+=
+  dt*(motorRPM[i]/60*Math.PI*2)*0.025*direction;
+});
 
  updateCamera();
 
